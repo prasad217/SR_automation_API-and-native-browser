@@ -36,7 +36,7 @@ $dir=[IO.Path]::GetFullPath($dir)
 if(!(Test-Path -LiteralPath $dir -PathType Container)){throw 'Run directory missing.'}
 """
 def runtime():
-    return """$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\\Runtime\\v1.4.1-api3'
+    return """$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\\Runtime\\v1.4.3-api4.1'
 function Get-SRVerifiedFile([string]$Name,[string]$Expected){
  $p=Join-Path $runtime $Name
  if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw ('Missing runtime file: '+$Name)}

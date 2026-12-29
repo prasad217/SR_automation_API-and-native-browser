@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../src/operation-selector.html'),'utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function fixture(){
- const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);const els=Object.fromEntries(ids.map(id=>[id,{id,value:'',checked:false,hidden:false,disabled:false,files:[],textContent:'',classList:{add(){},remove(){},toggle(){}}}]));
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);const els=Object.fromEntries(ids.map(id=>[id,{id,value:'',checked:false,hidden:false,disabled:false,files:[],textContent:'',addEventListener(){},classList:{add(){},remove(){},toggle(){}}}]));
  els.auth.value='oauth';let selected=[],mode='Analyze',calls=[];
  const document={getElementById:id=>els[id],querySelectorAll:()=>selected.map(value=>({value})),querySelector:()=>({value:mode}),addEventListener(){}};
  class FileReader{readAsDataURL(){this.result='data:application/octet-stream;base64,UEsDBA==';this.onload()}}

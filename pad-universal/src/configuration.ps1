@@ -50,8 +50,29 @@ function Resolve-ConfigItem($Items,$Ref){
     if($found.Count -ne 1){throw 'IDENTITY'}
     return $found[0]
 }
-function New-ConfigReview($Credential,$Company,$InputRow){
-    Assert-ConfigIdentity $Credential $Company
+# A snapshot belongs to one verified company and one planning/verification wave.
+function Get-ConfigCachedList($Credential,$Path,$Snapshot){
+    if($null -eq $Snapshot){return Get-ConfigList $Credential $Path}
+    if(!$Snapshot.ContainsKey($Path)){$Snapshot[$Path]=@(Get-ConfigList $Credential $Path)}
+    return $Snapshot[$Path]
+}
+function Find-ConfigLabel($Items,$Path,$Label,$Snapshot){
+    $key=Get-ConfigKey $Label
+    if($null -eq $Snapshot){return $Items|Where-Object{(Get-ConfigKey $_.label) -eq $key}}
+    $indexKey='label-index:'+$Path
+    if(!$Snapshot.ContainsKey($indexKey)){
+        $index=@{}
+        foreach($item in $Items){
+            $name=Get-ConfigKey $item.label
+            if(!$index.ContainsKey($name)){$index[$name]=New-Object Collections.Generic.List[object]}
+            $index[$name].Add($item)
+        }
+        $Snapshot[$indexKey]=$index
+    }
+    if($Snapshot[$indexKey].ContainsKey($key)){return $Snapshot[$indexKey][$key].ToArray()}
+}
+function New-ConfigReview($Credential,$Company,$InputRow,$Snapshot=$null){
+    if($null -eq $Snapshot){Assert-ConfigIdentity $Credential $Company}
     $kind=$InputRow.kind;$mode=$InputRow.mode
     if($InputRow.apiCompany -cne $Company.id -or $kind -cnotin @('departments','fields','values','processes') -or $mode -cnotin @('Analyze','Create','Update','Activate')){throw 'VALIDATION'}
     $base='/configuration/job-properties'
@@ -60,12 +81,12 @@ function New-ConfigReview($Credential,$Company,$InputRow){
         'fields' {$base}
         'processes' {'/configuration/hiring-processes'}
         'values' {
-            $parent=Resolve-ConfigItem @(Get-ConfigList $Credential $base) $InputRow.parent
+            $parent=Resolve-ConfigItem @(Get-ConfigCachedList $Credential $base $Snapshot) $InputRow.parent
             if($mode -ne 'Analyze' -and $parent.active -ne $true){throw 'PARENT'}
             $base+'/'+$parent.id+'/values'
         }
     }
-    $items=@(Get-ConfigList $Credential $path)
+    $items=@(Get-ConfigCachedList $Credential $path $Snapshot)
     $label=([string]$InputRow.label).Trim()
     $review=[ordered]@{company=$Company.id;kind=$kind;mode=$mode;path=$path;method='GET';status='READ_ONLY';body=$null;previous=$null;id=$null;label=$label}
     if($mode -ne 'Create'){
@@ -87,7 +108,7 @@ function New-ConfigReview($Credential,$Company,$InputRow){
         if($mode -ne 'Update' -or $kind -notin @('fields','values') -or $item.archived -or !$item.label){throw 'UNSUPPORTED'}
     }
     if(!$label -or $label.Length -gt 200 -or $label -match '[\x00-\x1f]'){throw 'VALIDATION'}
-    $hits=@($items|Where-Object{(Get-ConfigKey $_.label) -eq (Get-ConfigKey $label)})
+    $hits=@(Find-ConfigLabel $items $path $label $Snapshot)
     if($hits.Count -gt 1 -or ($hits.Count -and $mode -eq 'Update' -and $hits[0].id -cne $review.id)){throw 'DUPLICATE'}
     if($kind -eq 'processes'){throw 'UNSUPPORTED'}
     if($hits.Count){$review.id=$hits[0].id;$review.status='EXISTING_NAME_REVIEW';return $review}
@@ -103,11 +124,11 @@ function New-ConfigReview($Credential,$Company,$InputRow){
     $review.status='READY'
     return $review
 }
-function Confirm-ConfigReadback($Credential,$Company,$Review,$ReceiptId){
-    Assert-ConfigIdentity $Credential $Company
+function Confirm-ConfigReadback($Credential,$Company,$Review,$ReceiptId,$Snapshot=$null){
+    if($null -eq $Snapshot){Assert-ConfigIdentity $Credential $Company}
     $path=$Review.path
     if($Review.method -ne 'POST'){$path=$path -replace '/activation$','' -replace '/[^/]+$',''}
-    $list=@(Get-ConfigList $Credential $path)
+    $list=@(Get-ConfigCachedList $Credential $path $Snapshot)
     $lookup=if($Review.mode -eq 'Activate'){$Review.id}else{$Review.label}
     $saved=Resolve-ConfigItem $list $lookup
     if(($ReceiptId -and $ReceiptId -cne $saved.id) -or ($Review.id -and $Review.id -cne $saved.id)){throw 'IDENTITY'}
@@ -129,6 +150,8 @@ function Invoke-ConfigDecision($Credential,$Company,$Plan,[switch]$Reconcile){
     $journal=Join-Path $root ($tenant+'.json')
     $guard=[IO.File]::Open(($journal+'.lock'),'OpenOrCreate','ReadWrite','None')
     try{
+        $bulk=Join-Path $root ($tenant+'.bulk.json')
+        if((Test-Path -LiteralPath $bulk) -and (Get-Content -LiteralPath $bulk -Raw -Encoding UTF8|ConvertFrom-Json).status -notin @('COMPLETE','CANCELLED')){throw 'HOLD'}
         if($Reconcile){
             $entry=Get-Content -LiteralPath $journal -Raw -Encoding UTF8|ConvertFrom-Json
             if($entry.review.company -cne $tenant){throw 'TENANT'}

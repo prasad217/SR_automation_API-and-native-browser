@@ -47,6 +47,25 @@
 <button id="approveConfig" disabled>Approve and send once</button>
 <button id="reconcileConfig">Reconcile pending change</button>
 <a id="exportReview" hidden download="configuration-review.json">Download record report</a></details>
+<details id="bulkEditor"><summary>Bulk configuration workbook</summary>
+<p>Preview up to 1,000 rows from the selected Excel workbook. Supported: Departments, Job Fields, Job Field Values and hiring-process analysis. Access Groups retain their existing workbook flow.</p>
+<label for="bulkSheet">Worksheet name</label><input id="bulkSheet" value="API Bulk">
+<label for="bulkHeader">Header row number</label><input id="bulkHeader" type="number" min="1" max="1000" value="1">
+<p>Use columns Module, Operation, Reference, Label, Parent, Category, Visible. Enter Create, Update, Activate or Analyze as appropriate. New dependent fields are explicitly activated in the reviewed plan.</p>
+<label for="bulkWorkers">Independent requests per wave</label><select id="bulkWorkers"><option value="1">1 — sequential (default)</option><option value="2">2 — DEV evaluation</option><option value="3">3 — DEV evaluation</option></select>
+<label class="confirm"><input id="bulkExecute" type="checkbox">Enable reviewed writes in an authorized DEV company (unchecked = read-only preview)</label>
+<div class="buttons"><button id="bulkPreview" type="button">Preview workbook batch</button><button id="bulkLoad" type="button">Load checkpoint</button></div>
+<div id="bulkStatus" role="status" class="status">No batch loaded.</div>
+<progress id="bulkProgress" value="0" max="1" style="width:100%"></progress>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input type="search" id="batchSearch" placeholder="Find row, name, ID or error" aria-label="Search batch" style="flex:1"><label><input type="checkbox" id="batchIssues"> Needs attention</label></div>
+<div id="batchMatch" role="status"></div>
+<pre id="bulkCounts" style="white-space:pre-wrap"></pre>
+<div style="max-height:21rem;overflow:auto;border:1px solid var(--edge);border-radius:6px"><table style="width:100%;font-size:.85rem;border-collapse:collapse;text-align:left"><thead><tr><th>Row</th><th>Resource / action</th><th>Identity / parent</th><th>Planned request</th><th>State</th></tr></thead><tbody id="bulkRows"></tbody></table></div>
+<label>Exact authenticated company ID<input id="bulkConfirm" autocomplete="off"></label>
+<label class="confirm"><input id="bulkStopped" type="checkbox">Prior execution is stopped; review any uncertain writes before resuming.</label>
+<div class="buttons"><button id="bulkApprove" type="button" disabled>Approve batch</button><button id="bulkResume" type="button" disabled>Authorize checkpoint</button><button id="bulkRun" type="button" disabled>Run / continue</button><button id="bulkPause" type="button" disabled>Pause after wave</button><button id="bulkReconcile" type="button" disabled>Reconcile (read only)</button><button id="bulkCancel" type="button" disabled>Cancel unsent rows</button></div>
+<a id="bulkExport" hidden download="bulk-configuration-report.json">Download batch report</a>
+</details>
 <label class="confirm"><input id="apiConfirm"  type="checkbox" disabled>I authorize this exact authenticated company and the selected operation.</label>
 </section>
 <section class="section" id="browserPanel" hidden><h2>Browser target</h2><label for="tenant">Exact tenant ID or visible DEV/test banner</label><input id="tenant" autocomplete="off" placeholder="Tenant ID / exact banner"><label class="confirm"><input id="browserConfirm" type="checkbox">I authorize the existing captured browser automation in this target.</label></section>
@@ -55,7 +74,7 @@
 <script>
 'use strict';const $=x=>document.getElementById(x),csrf='__SR_CSRF__';let connected=null,busy=false,manualApi=false;const mods=()=>Array.from(document.querySelectorAll('#modules input:checked'),e=>e.value),mode=()=>document.querySelector('input[name=mode]:checked').value;const wantsApi=()=>mods().includes('access_groups')||!!$('resume').value.trim(),wantsBrowser=()=>mods().some(x=>x!=='access_groups')||!!$('resume').value.trim();
 function status(s,error=false){$('status').textContent=s;$('status').classList.toggle('err',error)}
-function refresh(){const m=mods();$('apiPanel').hidden=!wantsApi()&&!manualApi;$('browserPanel').hidden=!wantsBrowser();$('oauth').hidden=$('auth').value!=='oauth';$('keyPanel').hidden=$('auth').value!=='key';$('summary').textContent=(m.length?m.length+' selected • '+mode()+' • '+(m.includes('access_groups')?'Public API':'Browser'):'Select at least one module.')+($('resume').value.trim()?' • Resume mode':'');if(mode()!=='Analyze'&&m.some(x=>['offer_templates','application_fields','job_specific_sets'].includes(x)))$('summary').textContent+=' • Offers, application fields and job-specific sets can only be reviewed.';$('start').disabled=busy||(!$('resume').value.trim()&&(!m.length||!$('workbook').files.length))||(wantsApi()&&!$('resume').value.trim()&&(!connected||!$('apiConfirm').checked))||(wantsBrowser()&&!$('resume').value.trim()&&(!$('tenant').value.trim()||!$('browserConfirm').checked));$('connect').disabled=busy;$('previewConfig').disabled=busy||!connected;$('reconcileConfig').disabled=busy||!connected;$('cancel').disabled=busy;$('inspect').disabled=busy||!connected;$('kind').disabled=busy;$('auth').disabled=busy;}
+function refresh(){const m=mods();$('apiPanel').hidden=!wantsApi()&&!manualApi;$('browserPanel').hidden=!wantsBrowser();$('oauth').hidden=$('auth').value!=='oauth';$('keyPanel').hidden=$('auth').value!=='key';$('summary').textContent=(m.length?m.length+' selected • '+mode()+' • '+(m.includes('access_groups')?'Public API':'Browser'):'Select at least one module.')+($('resume').value.trim()?' • Resume mode':'');if(mode()!=='Analyze'&&m.some(x=>['offer_templates','application_fields','job_specific_sets'].includes(x)))$('summary').textContent+=' • Offers, application fields and job-specific sets can only be reviewed.';$('start').disabled=busy||(!$('resume').value.trim()&&(!m.length||!$('workbook').files.length))||(wantsApi()&&!$('resume').value.trim()&&(!connected||!$('apiConfirm').checked))||(wantsBrowser()&&!$('resume').value.trim()&&(!$('tenant').value.trim()||!$('browserConfirm').checked));$('connect').disabled=busy;$('previewConfig').disabled=busy||!connected;$('reconcileConfig').disabled=busy||!connected;$('cancel').disabled=busy;$('inspect').disabled=busy||!connected;$('kind').disabled=busy;$('auth').disabled=busy;if(typeof bulkControls==='function')bulkControls();}
 async function post(data){const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.message||'Local request failed.');return j;}
 let imported=[];
 $('workbook').onchange=()=>{imported=[];$('sourceRow').textContent='';clearReview();};
@@ -137,10 +156,117 @@ $('inspect').onclick=async()=>{
  catch(e){resetInventory();$('count').textContent=e.message;}
  finally{busy=false;refresh();}
 };
-$('connect').onclick=async()=>{clearReview();resetInventory();busy=true;refresh();connected=null;$('apiConfirm').checked=false;$('apiConfirm').disabled=true;$('company').classList.remove('connected');$('company').textContent='Testing company identity and Access Group read permission...';try{const j=await post({action:'connect',authMode:$('auth').value,clientId:$('clientId').value,clientSecret:$('secret').value,apiKey:$('apiKey').value});connected=j.company;$('company').textContent=connected.name+' ('+connected.id+') • Company verified';$('company').classList.add('connected');$('apiConfirm').disabled=false;}catch(e){$('company').textContent=e.message;}finally{$('secret').value='';$('apiKey').value='';$('clientId').value='';busy=false;refresh();}};
-$('auth').onchange=()=>{clearReview();resetInventory();connected=null;$('company').textContent='Test the selected credential type.';$('company').classList.remove('connected');$('apiConfirm').checked=false;$('apiConfirm').disabled=true;refresh()};
+$('connect').onclick=async()=>{clearBulk();clearReview();resetInventory();busy=true;refresh();connected=null;$('apiConfirm').checked=false;$('apiConfirm').disabled=true;$('company').classList.remove('connected');$('company').textContent='Testing company identity...';try{const j=await post({action:'connect',authMode:$('auth').value,clientId:$('clientId').value,clientSecret:$('secret').value,apiKey:$('apiKey').value});connected=j.company;$('company').textContent=connected.name+' ('+connected.id+') • Company verified';$('company').classList.add('connected');$('apiConfirm').disabled=false;}catch(e){$('company').textContent=e.message;}finally{$('secret').value='';$('apiKey').value='';$('clientId').value='';busy=false;refresh();}};
+$('auth').onchange=()=>{clearBulk();clearReview();resetInventory();connected=null;$('company').textContent='Test the selected credential type.';$('company').classList.remove('connected');$('apiConfirm').checked=false;$('apiConfirm').disabled=true;refresh()};
 function fileData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('Unable to read workbook.'));reader.readAsDataURL(file);});}
 $('start').onclick=async()=>{busy=true;refresh();status('Validating selection and preparing the workbook...');try{const resume=$('resume').value.trim(),file=$('workbook').files[0];if(!resume&&(!file||file.size>25*1024*1024))throw Error('Choose a workbook no larger than 25 MiB.');await post({action:'start',modules:mods(),mode:mode(),resumeId:resume,stopped:$('stopped').checked,apiConfirm:$('apiConfirm').checked,apiCompany:connected?.id||'',browserConfirm:$('browserConfirm').checked,tenant:$('tenant').value.trim(),fileName:resume?'':file.name,workbook:resume?'':await fileData(file)});$('start').disabled=true;$('cancel').disabled=true;status('Plan preparation started. PAD will show the reviewed configuration plan, progress and results.');return}catch(e){status(e.message,true)}busy=false;refresh();};
-$('cancel').onclick=async()=>{try{await post({action:'cancel'});status('Cancelled. No vendor writes.');$('start').disabled=true;$('cancel').disabled=true}catch(e){status(e.message,true)}};
-document.addEventListener('change',refresh);document.addEventListener('input',refresh);refresh();
+$('cancel').onclick=async()=>{try{await post({action:'cancel'});status('Selector closed. Completed writes and checkpoints remain.');$('start').disabled=true;$('cancel').disabled=true}catch(e){status(e.message,true)}};
+
+// Bulk panel never accepts HTTP methods/paths. Preview and the durable checkpoint
+// are produced exclusively by the local PowerShell service.
+let batch=null,batchTicket='',batchAuthorized=false,batchRunning=false,batchStop=false,batchReportUrl='';
+const rowById=new Map();
+function filterBulk(){
+ if(!batch)return;
+ const key=$('batchSearch').value.trim().toLowerCase(),issues=$('batchIssues').checked;
+ let visible=0;
+ for(const row of $('bulkRows').children){
+  row.hidden=(issues&&row.dataset.issue!=='yes')||!row.dataset.search.includes(key);
+  if(!row.hidden)visible++;
+ }
+ $('batchMatch').textContent=visible+' of '+batch.steps.length+' steps shown'+(key||issues?' • Clear filters to approve the entire plan.':'');
+ bulkControls();
+}
+$('batchSearch').oninput=filterBulk;$('batchIssues').onchange=filterBulk;
+function bulkControls(){
+ const same=!!connected&&$('bulkConfirm').value===connected.id;
+ const active=batch&&batch.status!=='PREVIEW';
+ $('bulkPreview').disabled=busy||batchRunning||!connected;
+ $('bulkLoad').disabled=busy||batchRunning||!connected;
+ $('bulkApprove').disabled=busy||batchRunning||!same||!batchTicket||!!$('batchSearch').value.trim()||$('batchIssues').checked||!$('bulkExecute').checked;
+ $('bulkResume').disabled=busy||batchRunning||!same||!active||!$('bulkStopped').checked||['COMPLETE','CANCELLED'].includes(batch?.status);
+ $('bulkRun').disabled=busy||batchRunning||!same||!batchAuthorized||batch?.status!=='APPROVED';
+ $('bulkPause').disabled=!batchRunning;
+ $('bulkReconcile').disabled=busy||batchRunning||!same||!batchAuthorized||batch?.status!=='HOLD';
+ $('bulkCancel').disabled=busy||batchRunning||!same||!batchAuthorized||!['APPROVED','STOPPED'].includes(batch?.status);
+}
+function clearBulk(){
+ rowById.clear();$('batchMatch').textContent='';$('batchSearch').value='';$('batchIssues').checked=false;batch=null;batchTicket='';batchAuthorized=false;batchStop=true;
+ $('bulkRows').textContent='';$('bulkCounts').textContent='';$('bulkProgress').value=0;$('bulkStatus').textContent='No batch loaded.';
+ $('bulkConfirm').value='';$('bulkExport').hidden=true;if(batchReportUrl){URL.revokeObjectURL(batchReportUrl);batchReportUrl='';}
+ bulkControls();
+}
+function renderBulk(plan,changed=null){
+ batch=plan;const steps=plan.steps||[],counts={};
+ for(const step of steps)counts[step.state]=(counts[step.state]||0)+1;
+ const remaining=(counts.PENDING||0)+(counts.UNCERTAIN||0);
+ $('bulkProgress').max=Math.max(1,steps.length);$('bulkProgress').value=steps.length-remaining;
+ $('bulkStatus').textContent=plan.status+' • '+plan.companyName+' ('+plan.company+') • '+plan.id;
+ $('bulkCounts').textContent=Object.entries(counts).map(([state,count])=>state+': '+count).join(' · ');
+ const fragment=document.createDocumentFragment();
+ if(!changed)rowById.clear();
+ for(const step of changed||steps){
+  const r=step.request||{},tr=document.createElement('tr');
+  for(const value of [step.generated?'Auto (row '+step.source.row+')':step.source.row,(r.kind||'Invalid')+' / '+(r.mode||''),[r.label||r.reference||step.review?.parent,r.parent].filter(Boolean).join(' · '),step.review?.path?[step.review.method,step.review.path,step.review.body?JSON.stringify(step.review.body):''].join(' '):(step.review?.action||''),step.state+(step.code?' / '+step.code:'')]){
+   const td=document.createElement('td');td.textContent=String(value??'');td.style.padding='5px';td.style.overflowWrap='anywhere';tr.appendChild(td);
+  }
+  tr.dataset.issue=['BLOCKED','UNCERTAIN','INVALID','REJECTED'].includes(step.state)?'yes':'no';
+  tr.dataset.search=(tr.textContent+' '+(step.receiptId||'')+' '+(step.review?.id||'')).toLowerCase();
+  if(changed)rowById.get(step.id).tr.replaceWith(tr);else fragment.appendChild(tr);
+  rowById.set(step.id,{tr,step});
+ }
+ if(!changed)$('bulkRows').replaceChildren(fragment);
+ filterBulk();
+ if(changed){$('bulkExport').hidden=true;return;}
+ const report=JSON.stringify(plan,null,2);
+ if(batchReportUrl)URL.revokeObjectURL(batchReportUrl);
+ batchReportUrl=URL.createObjectURL(new Blob([report],{type:'application/json'}));$('bulkExport').href=batchReportUrl;$('bulkExport').hidden=false;
+ bulkControls();
+}
+function invalidateBulkPreview(){if(batch?.status==='PREVIEW'){batchTicket='';$('bulkStatus').textContent='Preview inputs changed. Generate a new preview.';}bulkControls();}
+for(const id of ['bulkSheet','bulkHeader','bulkWorkers','bulkExecute','workbook'])$(id).addEventListener('change',invalidateBulkPreview);
+$('bulkConfirm').addEventListener('input',bulkControls);$('bulkStopped').addEventListener('change',bulkControls);
+async function bulkAction(action){
+ if(busy||!connected||batchRunning)return;
+ busy=true;refresh();bulkControls();
+ try{
+  const payload={action,apiCompany:connected.id,confirm:$('bulkConfirm').value,runId:batch?.id||'',stopped:$('bulkStopped').checked,ticket:batchTicket};
+  if(action==='bulkPreview'){
+   $('batchSearch').value='';$('batchIssues').checked=false;
+   batchTicket='';batchAuthorized=false;
+   const file=$('workbook').files[0];if(!file||file.size>25*1024*1024)throw Error('Select a workbook up to 25 MiB.');
+   Object.assign(payload,{sheet:$('bulkSheet').value.trim(),headerRow:Number($('bulkHeader').value),workers:Number($('bulkWorkers').value),execute:$('bulkExecute').checked,workbook:await fileData(file)});
+  }
+  if(action==='bulkLoad'){payload.action='bulkStatus';batchAuthorized=false;batchTicket='';}
+  const result=await post(payload);
+  batchTicket=result.ticket||'';
+  if(['bulkApprove','bulkResume'].includes(action))batchAuthorized=true;
+  renderBulk(result.plan);
+ }catch(e){batchTicket='';$('bulkStatus').textContent=e.message;}
+ finally{busy=false;refresh();bulkControls();}
+}
+for(const id of ['bulkPreview','bulkApprove','bulkLoad','bulkResume','bulkReconcile','bulkCancel'])$(id).onclick=()=>bulkAction(id);
+$('bulkRun').onclick=async()=>{
+ if($('bulkRun').disabled)return;
+ batchRunning=true;batchStop=false;$('bulkExport').hidden=true;busy=true;refresh();bulkControls();
+ try{
+  while(!batchStop&&batch?.status==='APPROVED'){
+   const result=await post({action:'bulkStep',compact:true,apiCompany:connected.id,runId:batch.id,confirm:$('bulkConfirm').value});
+   if(result.delta){
+    const d=result.delta;
+    if(d.id!==batch.id||!d.steps?.length||d.steps.some(s=>!rowById.has(s.id)))throw Error('Batch response mismatch.');
+    batch.updatedUtc=d.updatedUtc;
+    for(const step of d.steps)Object.assign(rowById.get(step.id).step,step);
+    renderBulk(batch,d.steps.map(s=>rowById.get(s.id).step));
+   }else renderBulk(result.plan);
+   // Yield between bounded waves so Pause can take effect; never interrupt an in-flight write.
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  if(batchStop&&batch?.status==='APPROVED'){renderBulk(batch);$('bulkStatus').textContent+=' • Paused between waves';}
+ }catch(e){$('bulkStatus').textContent=e.message+' Reload checkpoint and reconcile before continuing.';batchAuthorized=false;}
+ finally{batchRunning=false;busy=false;refresh();bulkControls();}
+};
+$('bulkPause').onclick=()=>{batchStop=true;$('bulkStatus').textContent='Pause requested; waiting for current wave.';};
+
+document.addEventListener('change',refresh);document.addEventListener('input',refresh);refresh();bulkControls();
 </script></body></html>

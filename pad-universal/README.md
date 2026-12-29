@@ -1,4 +1,6 @@
-# Config Automation Studio • v1.4.1-api3
-Development candidate for classic Power Automate Desktop. Start with docs/PAD_INSTALLATION_GUIDE.md and docs/USER_GUIDE.md. Use a separate test flow and an authorized DEV company. Do not deploy to production. Read docs/RELEASE_NOTES.md before testing write paths. Windows and tenant acceptance are outstanding.
+# Config Automation Studio v1.4.3-api4.1
+This development candidate combines the API3 PAD flow with the supplied API4 bulk engine. Use a separate classic PAD flow for read-only DEV acceptance.
 
-All five pages are in native-action-match/pages. The selector and runtime install from WorkbookReader. Source and developer checks are included. API2 is the development baseline. API1 remains the original GitHub main revision 0666a16adc9dc360209004b0713fe21771bc0d87. Historical files under docs retain their original versions and scope.
+[Quick start](START_HERE.md) · [Five PAD pages](native-action-match/pages) · [Synthetic workbook](examples/API_Bulk_Sample.xlsx) · [Validation](docs/API41_VALIDATION.md) · [Bulk guide](docs/API4_BULK_GUIDE.md)
+
+The workbook contains six proposed creations. With an empty inventory, preview should list seven steps including one generated activation. Leave reviewed writes disabled. Do not run alongside another version on the same tenant.
