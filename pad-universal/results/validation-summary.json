@@ -1,0 +1,204 @@
+{
+  "version": "1.3.3",
+  "baseCommit": "9104409dc84c212258647e9562d683688ceabda5",
+  "previousCandidate": "1.3.2",
+  "status": "EXTENSION_CANDIDATE",
+  "javascriptAndDom": {
+    "tests": 445,
+    "pass": 445,
+    "fail": 0,
+    "skipped": 0
+  },
+  "orgCodeRegressionTests": 24,
+  "mixedLifecycle": {
+    "syntheticOnly": true,
+    "modules": [
+      "screening_questions",
+      "job_specific_questions",
+      "question_sets",
+      "job_specific_sets",
+      "access_groups",
+      "offer_templates",
+      "communication_templates",
+      "application_fields"
+    ],
+    "firstRun": [
+      {
+        "module": "screening_questions",
+        "status": "CREATED_VERIFIED",
+        "recordId": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "module": "job_specific_questions",
+        "status": "CREATED_VERIFIED",
+        "recordId": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "module": "question_sets",
+        "status": "CREATED_VERIFIED",
+        "recordId": "00000000-0000-4000-8000-000000000005"
+      },
+      {
+        "module": "job_specific_sets",
+        "status": "REVIEW_REQUIRED",
+        "code": "JOB_SPECIFIC_SET_CONTRACT"
+      },
+      {
+        "module": "access_groups",
+        "status": "CREATED_VERIFIED",
+        "recordId": "fixture-group"
+      },
+      {
+        "module": "offer_templates",
+        "status": "REVIEW_REQUIRED",
+        "code": "OFFER_TEMPLATE_CONTRACT"
+      },
+      {
+        "module": "application_fields",
+        "status": "REVIEW_REQUIRED",
+        "code": "APPLICATION_FIELD_SAVE_CONTRACT"
+      },
+      {
+        "module": "communication_templates",
+        "status": "CREATED_VERIFIED",
+        "recordId": "fixture-email"
+      }
+    ],
+    "actualSyntheticWrites": 5,
+    "rerunExisting": 5,
+    "rerunWrites": 0,
+    "fullVerifiedModules": 5,
+    "gatedModules": 3,
+    "reportVerification": "PENDING_POWERSHELL"
+  },
+  "groupPlanningScale": {
+    "version": "1.3.3",
+    "syntheticOnly": true,
+    "sourceSha256": "ce62999a94d2e2f3cfd7465297ff8cc20b080a3a17f00e5b680d0e26a2fdba0e",
+    "measurements": [
+      {
+        "configurationRows": 300,
+        "milliseconds": 67.72312999999998,
+        "planned": 300,
+        "gated": 0,
+        "actualWrites": 0,
+        "measurement": "Workbook canonicalization and Access Group preflight only; not write throughput"
+      },
+      {
+        "configurationRows": 1000,
+        "milliseconds": 235.05037299999998,
+        "planned": 1000,
+        "gated": 0,
+        "actualWrites": 0,
+        "measurement": "Workbook canonicalization and Access Group preflight only; not write throughput"
+      },
+      {
+        "configurationRows": 3000,
+        "milliseconds": 567.5526729999999,
+        "planned": 3000,
+        "gated": 0,
+        "actualWrites": 0,
+        "measurement": "Workbook canonicalization and Access Group preflight only; not write throughput"
+      }
+    ]
+  },
+  "accessGroupCreateTests": 35,
+  "accessGroupUpdateTests": 13,
+  "communicationCreateTests": 27,
+  "targetedOrganizationSearchTests": 12,
+  "clipboardStaticTests": {
+    "passed": 14,
+    "nativeAcceptance": "NOT_RUN"
+  },
+  "excludedCurrentTests": {
+    "worker-lock.test.cjs": "PowerShell executable unavailable on Linux; not counted as passing"
+  },
+  "powershell": "NOT_RUN (pwsh unavailable)",
+  "nativeWindowsPowerShell51": "NOT_RUN",
+  "nativePADPasteAndExecution": "NOT_RUN",
+  "liveSmartRecruiters": "NOT_RUN",
+  "compactPageBytes": {
+    "ReportEngine.txt": 1479,
+    "MAIN.txt": 1709,
+    "LibraryLookupEngine.txt": 1475,
+    "WorkbookReader.txt": 1599,
+    "DispatchRequest.txt": 3394
+  },
+  "embeddedPageBytes": {
+    "ReportEngine.txt": 70889,
+    "MAIN.txt": 1709,
+    "LibraryLookupEngine.txt": 165766,
+    "WorkbookReader.txt": 59947,
+    "DispatchRequest.txt": 144999
+  },
+  "embeddedStatic": {
+    "clipboardLiteralEscapes": "PASS",
+    "dialect": "Classic PAD (Power Fx disabled)",
+    "subflows": [
+      "DispatchRequest",
+      "LibraryLookupEngine",
+      "MAIN",
+      "ReportEngine",
+      "WorkbookReader"
+    ],
+    "static_action_lines": 51,
+    "calls": [
+      "WorkbookReader",
+      "LibraryLookupEngine",
+      "ReportEngine",
+      "DispatchRequest"
+    ],
+    "cross_subflow_references": "PASS",
+    "base64_interpolation_allowlist": "PASS",
+    "native_PAD_paste": "NOT_RUN"
+  },
+  "sampleWorkbook": {
+    "sourceValidation": "PASS",
+    "configurationObjects": 10,
+    "modules": {
+      "application_fields": 5,
+      "communication_templates": 2,
+      "access_groups": 3
+    },
+    "leadingZeroPreservation": "PASS",
+    "actualExcelPadReader": "NOT_RUN"
+  },
+  "modules": [
+    "screening_questions",
+    "job_specific_questions",
+    "question_sets",
+    "job_specific_sets",
+    "access_groups",
+    "offer_templates",
+    "application_fields",
+    "communication_templates"
+  ],
+  "writeEnabledModules": [
+    "screening_questions",
+    "job_specific_questions",
+    "question_sets",
+    "access_groups",
+    "communication_templates"
+  ],
+  "independentReadbackModules": [
+    "screening_questions",
+    "job_specific_questions",
+    "question_sets",
+    "access_groups",
+    "communication_templates"
+  ],
+  "gatedModules": [
+    "job_specific_sets",
+    "offer_templates",
+    "application_fields"
+  ],
+  "gatedOperations": [
+    "unrestricted Access Group writes",
+    "Communication Template update",
+    "non-generic and multilingual Communication Template creates"
+  ],
+  "targetIdentity": "Confirmed exact full visible banner plus ID for non-test; legacy test fallback preserved",
+  "operationSelector": "Local HTML with validated settings JSON import in compact runtime",
+  "captureEvidence": "New Access Group POST, independent detail GET and restricted update PUT captured. Communication Template generic email POST 201 and independent list full content, locale and criteria observed.",
+  "limitations": "docs/V1_3_3_GROUP_AND_EMAIL.md"
+}

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+*.pyc
+*.dpapi
+*.har
+*.log
+Runs/
+run-artifacts/
+api-session.dpapi
+customer-workbooks/
+.DS_Store

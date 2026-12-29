@@ -1,0 +1,21 @@
+{
+  "clipboardLiteralEscapes": "PASS",
+  "dialect": "Classic PAD (Power Fx disabled)",
+  "subflows": [
+    "DispatchRequest",
+    "LibraryLookupEngine",
+    "MAIN",
+    "ReportEngine",
+    "WorkbookReader"
+  ],
+  "static_action_lines": 51,
+  "calls": [
+    "WorkbookReader",
+    "LibraryLookupEngine",
+    "ReportEngine",
+    "DispatchRequest"
+  ],
+  "cross_subflow_references": "PASS",
+  "base64_interpolation_allowlist": "PASS",
+  "native_PAD_paste": "NOT_RUN"
+}

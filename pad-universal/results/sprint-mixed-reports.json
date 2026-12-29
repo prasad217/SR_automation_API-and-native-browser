@@ -1,0 +1,61 @@
+{
+  "syntheticOnly": true,
+  "modules": [
+    "screening_questions",
+    "job_specific_questions",
+    "question_sets",
+    "job_specific_sets",
+    "access_groups",
+    "offer_templates",
+    "communication_templates",
+    "application_fields"
+  ],
+  "firstRun": [
+    {
+      "module": "screening_questions",
+      "status": "CREATED_VERIFIED",
+      "recordId": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "module": "job_specific_questions",
+      "status": "CREATED_VERIFIED",
+      "recordId": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+      "module": "question_sets",
+      "status": "CREATED_VERIFIED",
+      "recordId": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+      "module": "job_specific_sets",
+      "status": "REVIEW_REQUIRED",
+      "code": "JOB_SPECIFIC_SET_CONTRACT"
+    },
+    {
+      "module": "access_groups",
+      "status": "CREATED_VERIFIED",
+      "recordId": "fixture-group"
+    },
+    {
+      "module": "offer_templates",
+      "status": "REVIEW_REQUIRED",
+      "code": "OFFER_TEMPLATE_CONTRACT"
+    },
+    {
+      "module": "application_fields",
+      "status": "REVIEW_REQUIRED",
+      "code": "APPLICATION_FIELD_SAVE_CONTRACT"
+    },
+    {
+      "module": "communication_templates",
+      "status": "CREATED_VERIFIED",
+      "recordId": "fixture-email"
+    }
+  ],
+  "actualSyntheticWrites": 5,
+  "rerunExisting": 5,
+  "rerunWrites": 0,
+  "fullVerifiedModules": 5,
+  "gatedModules": 3,
+  "reportVerification": "PENDING_POWERSHELL"
+}

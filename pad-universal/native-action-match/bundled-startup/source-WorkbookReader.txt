@@ -1,0 +1,116 @@
+SET RuntimeCheck TO $''''''
+Scripting.RunPowershellScript.RunScript Script: $'''try {
+$ErrorActionPreference=\'Stop\'
+$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.0-api1\'
+$expected=@{
+ \'LibraryLookupEngine.js\'=\'a502660fd186c05df247815ae5c379544890addc1c39c5728a73349e67b6627b\'
+ \'DispatchRequest.js\'=\'fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c\'
+ \'windows.ps1\'=\'f33826f524d36eeafbce45c3fbd2aee8c0e433120f367867160c58f739a3bb79\'
+ \'operation-selector.html\'=\'3dffa005a9e151e0b0b116ed67dccfdff196fd2864f862dc333e457c750bc2d0\'
+ \'dashboard.html\'=\'655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8\'
+}
+$missing=@()
+foreach($name in $expected.Keys){
+ $p=Join-Path $runtime $name
+ if(!(Test-Path -LiteralPath $p -PathType Leaf)){$missing+=@($name);continue}
+ if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]){throw (\'Installed runtime differs: \'+$p+\'. Do not replace files during an active run. Install the verified package separately after checking with your administrator.\')}
+}
+if($missing.Count -gt 0){@{status=\'NEED_RUNTIME\';message=(\'Missing: \'+($missing -join \', \'))}|ConvertTo-Json -Compress}
+else{@{status=\'READY\';message=\'Runtime hashes verified.\'}|ConvertTo-Json -Compress}
+}catch{@{status=\'ERROR\';message=$_.Exception.Message}|ConvertTo-Json -Compress}''' ScriptOutput=> RuntimeCheck
+IF RuntimeCheck = $'''''' THEN
+    EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
+END
+Variables.ConvertJsonToCustomObject Json: RuntimeCheck CustomObject=> RuntimeStatus
+IF RuntimeStatus['status'] = $'''NEED_RUNTIME''' THEN
+    Display.SelectFileDialog.SelectFile Title: $'''First use only: choose windows.ps1 inside the extracted SR_Universal Runtime v1.4.0-api1 folder''' FileFilter: $'''windows.ps1''' IsTopMost: True CheckIfFileExists: True SelectedFile=> RuntimeSourceFile ButtonPressed=> RuntimeButton
+    IF RuntimeButton <> $'''Open''' THEN
+        EXIT Code: 0
+    END
+    SET RuntimeCheck TO $''''''
+    Scripting.RunPowershellScript.RunScript Script: $'''try{
+$ErrorActionPreference=\'Stop\'
+$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.0-api1\'
+$expected=@{
+ \'LibraryLookupEngine.js\'=\'a502660fd186c05df247815ae5c379544890addc1c39c5728a73349e67b6627b\'
+ \'DispatchRequest.js\'=\'fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c\'
+ \'windows.ps1\'=\'f33826f524d36eeafbce45c3fbd2aee8c0e433120f367867160c58f739a3bb79\'
+ \'operation-selector.html\'=\'3dffa005a9e151e0b0b116ed67dccfdff196fd2864f862dc333e457c750bc2d0\'
+ \'dashboard.html\'=\'655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8\'
+}
+$sourceFile=@\'
+%RuntimeSourceFile.FullName%
+\'@
+if([IO.Path]::GetFileName($sourceFile) -ine \'windows.ps1\'){throw \'Select windows.ps1 from the extracted runtime directory.\'}
+$sourceDir=[IO.Path]::GetDirectoryName($sourceFile)
+$verified=@{}
+foreach($name in $expected.Keys){
+ $p=Join-Path $sourceDir $name
+ if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw (\'The selected runtime folder is incomplete: \'+$name)}
+ $bytes=[IO.File]::ReadAllBytes($p)
+ if($bytes.Length -gt 1048576){throw (\'Unexpected runtime file size: \'+$name)}
+ $hasher=[Security.Cryptography.SHA256]::Create()
+ try{$actual=[BitConverter]::ToString($hasher.ComputeHash($bytes)).Replace(\'-\',\'\').ToLowerInvariant()}finally{$hasher.Dispose()}
+ if($actual -ne $expected[$name]){throw (\'Source runtime hash differs: \'+$name)}
+ $verified[$name]=$bytes
+}
+[void][IO.Directory]::CreateDirectory($runtime)
+foreach($name in $expected.Keys){
+ $dest=Join-Path $runtime $name
+ if(Test-Path -LiteralPath $dest -PathType Leaf){
+  if((Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]){throw (\'Refusing to overwrite differing runtime: \'+$dest)}
+  continue
+ }
+ $stream=[IO.File]::Open($dest,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+ try{$stream.Write($verified[$name],0,$verified[$name].Length);$stream.Flush($true)}finally{$stream.Dispose()}
+}
+@{status=\'READY\';message=\'All runtime files installed or verified.\'}|ConvertTo-Json -Compress
+}catch{@{status=\'ERROR\';message=$_.Exception.Message}|ConvertTo-Json -Compress}''' ScriptOutput=> RuntimeCheck
+    IF RuntimeCheck = $'''''' THEN
+        EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
+    END
+    Variables.ConvertJsonToCustomObject Json: RuntimeCheck CustomObject=> RuntimeStatus
+END
+IF RuntimeStatus['status'] <> $'''READY''' THEN
+    EXIT Code: 1 ErrorMessage: RuntimeStatus['message']
+END
+SET BootJson TO $''''''
+Scripting.RunPowershellScript.RunScript Script: $'''try {
+$ErrorActionPreference=\'Stop\'
+$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.0-api1\'
+$expected=@{
+ \'LibraryLookupEngine.js\'=\'a502660fd186c05df247815ae5c379544890addc1c39c5728a73349e67b6627b\'
+ \'DispatchRequest.js\'=\'fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c\'
+ \'windows.ps1\'=\'f33826f524d36eeafbce45c3fbd2aee8c0e433120f367867160c58f739a3bb79\'
+ \'operation-selector.html\'=\'3dffa005a9e151e0b0b116ed67dccfdff196fd2864f862dc333e457c750bc2d0\'
+ \'dashboard.html\'=\'655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8\'
+}
+function Get-SRVerifiedFile([string]$Name,[string]$Expected){
+ $p=Join-Path $runtime $Name
+ if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw (\'Missing runtime file: \'+$p)}
+ if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Expected){throw (\'Runtime SHA-256 differs: \'+$Name)}
+ return $p
+}
+. (Get-SRVerifiedFile \'windows.ps1\' $expected[\'windows.ps1\'])
+$script:SRSelectorPath=Get-SRVerifiedFile \'operation-selector.html\' $expected[\'operation-selector.html\']
+Invoke-SRHybridBootstrap $script:SRSelectorPath | ConvertTo-Json -Depth 10 -Compress
+}catch [OperationCanceledException]{@{status=\'CANCELLED\';message=\'Workbook import cancelled.\'}|ConvertTo-Json -Compress}
+catch{@{status=\'ERROR\';message=$_.Exception.Message}|ConvertTo-Json -Compress}''' ScriptOutput=> BootJson
+IF BootJson = $'''''' THEN
+    EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
+END
+Variables.ConvertJsonToCustomObject Json: BootJson CustomObject=> Boot
+IF Boot['status'] = $'''ERROR''' THEN
+    EXIT Code: 1 ErrorMessage: Boot['message']
+END
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}
