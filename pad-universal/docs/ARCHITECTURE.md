@@ -1,3 +1,9 @@
+# API3 execution
+Main invokes the embedded selector through WorkbookReader. The workbook path uses the existing JavaScript planner, PowerShell dispatcher, browser adapters, intent journal and ReportEngine. Question matching indexes active screening records by ID, name and wording. Master and row evidence constrain matches. Unresolved ties go to review. Branch references are renamed only for unique mappings.
+
+The editor routes locally through public-bootstrap.ps1 to configuration.ps1 and the allowlisted public-api.ps1 transport. Preview, approval, dispatch and independent reconciliation are separate stages. The editor has no browser fallback. The workbook and editor share authentication helpers but keep separate journals.
+
+## Historical architecture
 > v1.2.0 scope extension: the existing three write modules remain active. Three additional logical queues are validation/planning/reporting gated as described in CAPABILITIES.md. The five-page contracts below are retained. No credential provider or OS HTTP client was added.
 
 # Architecture

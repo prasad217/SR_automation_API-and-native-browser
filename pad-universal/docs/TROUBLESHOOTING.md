@@ -1,3 +1,7 @@
+# API3 triage
+AUTHENTICATION or PERMISSION requires checking credentials, role and scopes. IDENTITY means missing or ambiguous data. Use a verified ID. DRIFT or EXPIRED requires a fresh preview. INCOMPLETE means inventory could not be trusted. RATE_LIMIT requires waiting. HOLD marks a possible send. Reconnect to the same company and reconcile. A matching current state does not prove who created it. If absent or conflicting, retain the journal and escalate to the tenant administrator. Do not blindly resend or clear the file. No automatic rollback.
+
+## Historical guidance
 > **v1.2.2:** If clipboard fails, use the isolated smoke action, compact pages, then native action editor guide. Capture exact PAD version and native action export before claiming compatibility. See ORG_CODE_RESOLUTION.md for code conflicts.
 
 # Troubleshooting

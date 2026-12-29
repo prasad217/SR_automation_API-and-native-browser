@@ -1,0 +1,8 @@
+# Operator guide
+For normal batches select a workbook, modules and Analyze. Review all workbook issues and resolve only genuine ties. Use the Question ID column when two active records share identity evidence. The screening master must contain the technical name and wording. Existing workbook rules are in WORKBOOK_GUIDE.md. Review current company, plan and affected rows before changing mode and approving. A skipped item is not a verified write.
+
+For a standalone lookup choose Connect API / view inventory. Use authorized local credentials and inspect the company name and ID. Expand Configuration inventory. Load one resource and filter locally. Values require a parent field name or ID. A successful connection establishes company identity only.
+
+For a single operation choose the resource, then Review one configuration record. Enter the current ID or exact name for Analyze and Update. Provide the new label for Create or rename. Field creation also requires category and visibility. For field activation select Update and check activation. Optionally upload a workbook, enter the exact tab, read it, select a visible row and map Excel column letters for reference, new label and parent. Blank, struck and formula cells cannot supply mapped text. Confirm the loaded values, category and visibility manually. This does not queue other rows.
+
+Choose Preview. Analyze never produces a send ticket. For a Ready plan verify the path, body and company. Type the exact company ID and approve once. Download the JSON report before leaving. The separate workbook flow retains its own dashboard, approval and execution reports. Do not close a tab during a send. Reconcile pending change checks remote state without resending.

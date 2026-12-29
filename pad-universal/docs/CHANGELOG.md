@@ -1,3 +1,6 @@
+# 1.4.1-api3
+Added indexed question matching, local API editor and field-value pagination, worksheet row mapping, JSON export, separate recovery holds, five-page runtime repinning and regression tests.
+
 ## v1.2.2 correction candidate
 - DEF-009: exact org codes and IDs, duplicate labels, paired columns, field discovery, report evidence and refreshed criteria.
 - Compact five-page variant, verified local runtime, native action editor inputs, clipboard readback.

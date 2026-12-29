@@ -1,0 +1,6 @@
+# API3 validation
+The final macOS run passed 506 Node and jsdom tests, 7 bounded transport tests, 8 Python PAD structure tests, 8 PowerShell inventory assertions and 20 configuration assertions. 549 total. Separate source and embedded integrity verification passed. PowerShell 7.4.6 also ran the mock portion before the Windows DPAPI section in tests/public-api.ps1. A synthetic merged fixture returned six visible screening rows through Read-ConfigSheet. No vendor calls or live credentials were used.
+
+Run npm test with jsdom 26.1.0, PowerShell on PATH or SR_TEST_PWSH set. Run tests/inventory.ps1 and tests/configuration.ps1 in separate PowerShell processes. Run python3 tests/api3-integrity.py. In native-action-match/bounded-transport run node --test test_transport.cjs and python3 -m unittest test_pages. The results directory is included. Use python3 build_api3.py from pad-universal to repin and bundle the existing page templates after source edits.
+
+Not run: Windows PowerShell 5.1, DPAPI, actual native editor paste, authorized Chrome integration, live API permissions, live writes, Windows-only suites and full end-to-end tenant timing. Structural tests cannot certify PAD action acceptance.
