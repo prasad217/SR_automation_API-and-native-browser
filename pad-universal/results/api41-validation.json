@@ -1,0 +1,1 @@
+{"version":"1.4.3-api4.1","node":513,"transport":7,"padStructural":8,"inventory":8,"configuration":20,"bulkIncludingStress":41,"workers":4,"total":601,"stress":{"verified":1000,"seconds":276.24,"transport":"mock"},"previewComparisonMs":{"input":2358,"updated":1055},"nativePAD":"NOT_RUN","windows51":"NOT_RUN","liveTenant":"NOT_RUN"}

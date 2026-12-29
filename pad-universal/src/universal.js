@@ -538,33 +538,38 @@ function bindWorkbookEvidence(model,inv){
    const d=a.data,title=raw(d.title),k=key(title),id=raw(d.recordId).trim();
    const named=names.get(k),master=[...(masters.get(k)||[])];
    const pool=new Set([...(named||[]),...(texts.get(k)||[])]);
-   const evidence=master.length===1?master[0]:null;
+   // Repeated equivalent master rows are evidence, not ambiguity. Evaluate ALL master alternatives.
+   const compatible=new Map();
+   function metaMatches(meta,q,fromMaster){
+    if(!meta)return true;
+    if(meta.category&&q.category&&key(meta.category)!==key(q.category))return false;
+    const fields={};
+    for(const field of ['type','size','selection','values','delimiter','scope','currency'])if(meta[field])fields[field]=meta[field];
+    if(fromMaster&&!q.type)return true;
+    try{validateAssignment({data:fields,source:a.source},q);return true;}catch{return false;}
+   }
+   function textMatches(text,q){return !key(text)||[q.label,q.defaultLabel].some(v=>key(v)===key(text));}
+   function masterMatches(m,q){return key(q.name)===key(m.name)&&textMatches(m.text,q)&&(!m.recordId||[q.id,q.canonicalId].includes(m.recordId))&&metaMatches(m.metadata,q,true);}
    const candidates=id?(ids.get(id)||[]):[...pool];
-   if(!id&&!evidence&&!d.question&&!d.type&&!d.values&&(!named||pool.size!==1))continue;
+   if(!id&&!master.length&&!d.question&&!d.type&&!d.values&&(!named||pool.size!==1))continue;
    const matches=candidates.filter(q=>{
     if(!pool.has(q)||ids.get(q.id)?.length!==1)return false;
-    if(evidence&&key(q.name)!==key(evidence.name))return false;
-    for(const text of [evidence?.text,d.question])if(key(text)&&![q.label,q.defaultLabel].some(v=>key(v)===key(text)))return false;
-    if(evidence?.recordId&&![q.id,q.canonicalId].includes(evidence.recordId))return false;
-    for(const meta of [evidence?.metadata,d]){
-     if(!meta)continue;
-     if(meta.category&&q.category&&key(meta.category)!==key(q.category))return false;
-     const fields={};
-     for(const field of ['type','size','selection','values','delimiter','scope','currency'])if(meta[field])fields[field]=meta[field];
-     if(meta!==d&&!q.type)continue;
-     try{validateAssignment({data:fields,source:a.source},q);}catch{return false;}
-    }
+    if(!textMatches(d.question,q)||!metaMatches(d,q,false))return false;
+    const evidence=master.filter(m=>masterMatches(m,q));
+    if(master.length&&!evidence.length)return false;
+    compatible.set(q,evidence);
     return true;
    });
-   if((id||evidence)&&!matches.length&&(pool.size||id)){
+   if((id||master.length)&&!matches.length&&(pool.size||id)){
     o.invalid=true;o.validation={code:'ASSIGNMENT_ID_MISMATCH',message:(a.source?.sheet||'Question set')+' row '+a.source?.row+' — Question ID / wording conflicts with library or master for '+title};break;
    }
-   if(matches.length!==1||(!id&&master.length>1))continue;
-   const q=matches[0];
-   if(!id&&pool.size===1&&title===q.name&&!evidence)continue;
+   if(master.length&&matches.length)a.masterMatchIds=matches.map(q=>q.id);
+   if(matches.length!==1)continue;
+   const q=matches[0],evidence=compatible.get(q)||[];
+   if(!id&&pool.size===1&&title===q.name&&!evidence.length)continue;
    if(title!==q.name){if(!renamed.has(title))renamed.set(title,new Set());renamed.get(title).add(q.name);}
    if(d.recordId!==q.id||title!==q.name){
-    (o.decisions??=[]).push({source:a.source,original:title,master:evidence?.source,choice:{name:q.name,id:q.id,label:q.label,type:q.type}});
+    (o.decisions??=[]).push({source:a.source,original:title,master:evidence.map(m=>m.source).filter(Boolean),choice:{name:q.name,id:q.id,label:q.label,type:q.type}});
     d.title=q.name;d.recordId=q.id;
    }
   }
@@ -628,7 +633,7 @@ function resolutionPlan(model,inv,settings,answers,shown){
   if(kind==='Question'&&tag==='live'){
    const displayed=(shown||{catalog}).catalog[i];
    const q=displayed&&byId.get(displayed.id);
-   check(q&&q.name===displayed.name&&q.label===displayed.label,'RESOLUTION_INVALID','Row '+task.row+' — '+title+' — selected library ID is missing, duplicated or changed. Analyze again.');
+   check(q&&q.name===displayed.name&&q.label===displayed.label&&(!a.masterMatchIds||a.masterMatchIds.includes(q.id)),'RESOLUTION_INVALID','Row '+task.row+' — '+title+' — selected library ID is missing, duplicated or changed. Analyze again.');
    return q;
   }
   if(kind==='Question'&&tag==='new'&&allowCreate.includes(i))return creates[i];
@@ -731,7 +736,7 @@ function resolutionPlan(model,inv,settings,answers,shown){
     if(metadataResults.get(signature))continue;
    }
    if(!hits.length&&selected.has('screening_questions')&&incoming.some(q=>q.name===title))continue;
-   const suggestions=[...new Set([...Array.from(master?.keys()||[]).flatMap(n=>[...(named.get(n)||[])]),...(hits.length?hits:loose.get(normalize(title))||[])])];
+   const suggestions=[...new Set([...Array.from(master?.keys()||[]).flatMap(n=>[...(named.get(n)||[])]),...(hits.length?hits:loose.get(normalize(title))||[])])].filter(i=>!a.masterMatchIds||a.masterMatchIds.includes(catalog[i].id));
    const existing=current.length===1?suggestions.filter(i=>current[0].questions?.some(q=>q.id===catalog[i].id)):[];
    const allowed=hits.length?[]:creates.flatMap((q,i)=>[q.name,q.label].some(x=>normalize(x)===normalize(title))?[i]:[]);
    const choice=ask(o,a,title,'Question',null,suggestions,existing,allowed);

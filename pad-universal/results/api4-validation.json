@@ -1,0 +1,11 @@
+{
+  "version": "v1.4.2-api4",
+  "baseCommit": "83dbafb8456155f26fa812e98cb07e648df0bfc7",
+  "node": 513, "transport": 7, "padStructural": 8, "inventory": 8,
+  "configuration": 20, "bulkNormal": 34, "bulkStressAdditional": 1, "nativeWorkerMockAssertions": 4,
+  "distinctChecksPassed": 595, "runtimeIntegrity": "PASS",
+  "syntheticXlsxReader": "PASS",
+  "stress": {"records": 1000, "verified": 1000, "workers": 3, "elapsedSeconds": 298.55, "transport": "mock"},
+  "preview": {"rows": 1000, "getRequests": 2, "writes": 0, "elapsedMsFinalNormal": 2783},
+  "nativeWindowsPAD": "NOT_RUN", "windowsPowerShell51": "NOT_RUN", "liveTenant": "NOT_RUN"
+}

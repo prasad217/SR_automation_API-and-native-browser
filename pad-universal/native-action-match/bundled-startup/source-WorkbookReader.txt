@@ -1,12 +1,12 @@
 SET RuntimeCheck TO $''''''
 Scripting.RunPowershellScript.RunScript Script: $'''try {
 $ErrorActionPreference=\'Stop\'
-$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.1-api3\'
+$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.3-api4.1\'
 $expected=@{
- \'LibraryLookupEngine.js\'=\'c1ce80c0a7ad52c0f770bda66f0008e296a56a26b806babf4af29c8b618eaaba\'
+ \'LibraryLookupEngine.js\'=\'7ac486b8d37b78f80fcfce4a2b966492e84f411c0a3422bbeb718cc8c399bac0\'
  \'DispatchRequest.js\'=\'fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c\'
- \'windows.ps1\'=\'3a62e64584725bcf432d42664cb630b351f60d4693b3df4407a300b5ab062f4b\'
- \'operation-selector.html\'=\'04bc3c3cff7a1b03282b3cb0ff9600942ceec7666fd5aa507caef676f994f92d\'
+ \'windows.ps1\'=\'aa1732d606571009156c86b7c451f966cf8b92060ce5753b8cde47bcac491b0f\'
+ \'operation-selector.html\'=\'99903af104a4596bff9dafa1ba0c13fd5ee8ae3861d50006af8d3b0de421731b\'
  \'dashboard.html\'=\'655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8\'
 }
 $missing=@()
@@ -23,19 +23,19 @@ IF RuntimeCheck = $'''''' THEN
 END
 Variables.ConvertJsonToCustomObject Json: RuntimeCheck CustomObject=> RuntimeStatus
 IF RuntimeStatus['status'] = $'''NEED_RUNTIME''' THEN
-    Display.SelectFileDialog.SelectFile Title: $'''First use only: choose windows.ps1 inside the extracted SR_Universal Runtime v1.4.1-api3 folder''' FileFilter: $'''windows.ps1''' IsTopMost: True CheckIfFileExists: True SelectedFile=> RuntimeSourceFile ButtonPressed=> RuntimeButton
+    Display.SelectFileDialog.SelectFile Title: $'''First use only: choose windows.ps1 inside the extracted SR_Universal Runtime v1.4.3-api4.1 folder''' FileFilter: $'''windows.ps1''' IsTopMost: True CheckIfFileExists: True SelectedFile=> RuntimeSourceFile ButtonPressed=> RuntimeButton
     IF RuntimeButton <> $'''Open''' THEN
         EXIT Code: 0
     END
     SET RuntimeCheck TO $''''''
     Scripting.RunPowershellScript.RunScript Script: $'''try{
 $ErrorActionPreference=\'Stop\'
-$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.1-api3\'
+$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.3-api4.1\'
 $expected=@{
- \'LibraryLookupEngine.js\'=\'c1ce80c0a7ad52c0f770bda66f0008e296a56a26b806babf4af29c8b618eaaba\'
+ \'LibraryLookupEngine.js\'=\'7ac486b8d37b78f80fcfce4a2b966492e84f411c0a3422bbeb718cc8c399bac0\'
  \'DispatchRequest.js\'=\'fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c\'
- \'windows.ps1\'=\'3a62e64584725bcf432d42664cb630b351f60d4693b3df4407a300b5ab062f4b\'
- \'operation-selector.html\'=\'04bc3c3cff7a1b03282b3cb0ff9600942ceec7666fd5aa507caef676f994f92d\'
+ \'windows.ps1\'=\'aa1732d606571009156c86b7c451f966cf8b92060ce5753b8cde47bcac491b0f\'
+ \'operation-selector.html\'=\'99903af104a4596bff9dafa1ba0c13fd5ee8ae3861d50006af8d3b0de421731b\'
  \'dashboard.html\'=\'655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8\'
 }
 $sourceFile=@\'
@@ -77,12 +77,12 @@ END
 SET BootJson TO $''''''
 Scripting.RunPowershellScript.RunScript Script: $'''try {
 $ErrorActionPreference=\'Stop\'
-$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.1-api3\'
+$runtime=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.3-api4.1\'
 $expected=@{
- \'LibraryLookupEngine.js\'=\'c1ce80c0a7ad52c0f770bda66f0008e296a56a26b806babf4af29c8b618eaaba\'
+ \'LibraryLookupEngine.js\'=\'7ac486b8d37b78f80fcfce4a2b966492e84f411c0a3422bbeb718cc8c399bac0\'
  \'DispatchRequest.js\'=\'fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c\'
- \'windows.ps1\'=\'3a62e64584725bcf432d42664cb630b351f60d4693b3df4407a300b5ab062f4b\'
- \'operation-selector.html\'=\'04bc3c3cff7a1b03282b3cb0ff9600942ceec7666fd5aa507caef676f994f92d\'
+ \'windows.ps1\'=\'aa1732d606571009156c86b7c451f966cf8b92060ce5753b8cde47bcac491b0f\'
+ \'operation-selector.html\'=\'99903af104a4596bff9dafa1ba0c13fd5ee8ae3861d50006af8d3b0de421731b\'
  \'dashboard.html\'=\'655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8\'
 }
 function Get-SRVerifiedFile([string]$Name,[string]$Expected){

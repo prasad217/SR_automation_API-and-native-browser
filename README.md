@@ -1,8 +1,6 @@
 # Config Automation Studio
-**v1.4.1-api3 · Development candidate**
+**v1.4.3-api4.1 development candidate**
 
-This branch extends the existing PAD implementation. The workbook flow retains Access Groups, screening and job-specific questions, question sets and restricted communication templates. An independent API panel adds reviewed single-record operations and readback.
+[Installation and preview](pad-universal/START_HERE.md) · [PAD pages](pad-universal/native-action-match/pages) · [Sample workbook](pad-universal/examples/API_Bulk_Sample.xlsx) · [Scope and recovery](pad-universal/docs/API4_BULK_GUIDE.md) · [Validation results](pad-universal/docs/API41_VALIDATION.md)
 
-[Installation](pad-universal/docs/PAD_INSTALLATION_GUIDE.md) · [Five PAD pages](pad-universal/native-action-match/pages) · [User guide](pad-universal/docs/USER_GUIDE.md) · [Capabilities](pad-universal/docs/API_CAPABILITY_MATRIX.md) · [Tests](pad-universal/docs/TEST_RESULTS.md) · [Limitations](pad-universal/docs/RELEASE_NOTES.md)
-
-Do not provide credentials in issues or chat. Native PAD and live tenant acceptance remain pending.
+Uses the API3 native PAD architecture and the API4 workbook engine. First test in a separate flow with reviewed writes disabled. Windows and live tenant acceptance are pending.

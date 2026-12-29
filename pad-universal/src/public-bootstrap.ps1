@@ -31,7 +31,7 @@ function Convert-SRHybridSettings($j,$Company){
     return $settings
 }
 function Invoke-SRHybridBootstrap([string]$SelectorPath){
-    $listener=$null;$cred=$null;$company=$null;$pendingReview=$null
+    $listener=$null;$cred=$null;$company=$null;$pendingReview=$null;$pendingBulk=$null;$bulkRun=$null;$bulkOwner=''
     try{
         $csrf=[Guid]::NewGuid().ToString('N')+[Guid]::NewGuid().ToString('N')
         $html=[IO.File]::ReadAllText($SelectorPath).Replace('__SR_CSRF__',$csrf)
@@ -51,7 +51,7 @@ function Invoke-SRHybridBootstrap([string]$SelectorPath){
                 if($j.csrf -cne $csrf){Send-SRDirectResponse $stream 403 'application/json' '{"ok":false,"message":"Session authorization failed."}';continue}
                 if($j.action -ceq 'cancel'){Send-SRDirectResponse $stream 200 'application/json' '{"ok":true}';return @{status='CANCELLED'}}
                 if($j.action -ceq 'connect'){
-                    $cred=$null;$company=$null;$pendingReview=$null
+                    $cred=$null;$company=$null;$pendingReview=$null;$pendingBulk=$null;$bulkRun=$null;$bulkOwner=''
                     try{$candidate=New-SRPublicCredential $j;$target=Test-SRPublicConnection $candidate -CompanyOnly;$cred=$candidate;$company=$target
                         Send-SRDirectResponse $stream 200 'application/json' (ConvertTo-Json -InputObject @{ok=$true;company=$target} -Compress)
                     }catch{Send-SRDirectResponse $stream 400 'application/json' '{"ok":false,"message":"Connection failed. Verify credentials, company_read/configuration_read, Admin role and access group restrictions."}'}
@@ -85,6 +85,55 @@ function Invoke-SRHybridBootstrap([string]$SelectorPath){
                         $msg=$_.Exception.Message
                         if($msg -cnotmatch '^(HOLD(_[A-Z_]+)?|AUTHENTICATION|PERMISSION|TENANT|RATE_LIMIT|SERVER|TRANSPORT|UNSUPPORTED|VALIDATION|IDENTITY|INCOMPLETE|DUPLICATE|PARENT|DRIFT|EXPIRED|NOT_FOUND)$'){$msg='UNAVAILABLE'}
                         Send-SRDirectResponse $stream 400 'application/json' (ConvertTo-Json -InputObject @{ok=$false;message=($msg+'. Check the selection and reconcile possible sends before retrying.')} -Compress)
+                    }
+                    continue
+                }
+                if($j.action -cin @('bulkPreview','bulkApprove','bulkStatus','bulkResume','bulkStep','bulkReconcile','bulkCancel')){
+                    try{
+                        if(!$cred -or !$company.id -or $j.apiCompany -cne $company.id){throw 'TENANT'}
+                        $result=@{ok=$true}
+                        if($j.action -eq 'bulkPreview'){
+                            $pendingBulk=$null
+                            if(($j.headerRow -isnot [int] -and $j.headerRow -isnot [long]) -or $j.headerRow -lt 1 -or $j.headerRow -gt 1000 -or ($j.workers -isnot [int] -and $j.workers -isnot [long]) -or $j.workers -lt 1 -or $j.workers -gt 3 -or $j.execute -isnot [bool]){throw 'VALIDATION'}
+                            $sheet=Read-ConfigSheet $j
+                            $rows=@(Get-BulkWorkbookRows $sheet $j.headerRow)
+                            $plan=New-BulkPlan $cred $company $rows
+                            $plan.workers=$j.workers
+                            $result.plan=$plan
+                            if($j.execute -and !@($plan.steps|Where-Object{$_.state -eq 'INVALID'}).Count -and @($plan.steps|Where-Object{$_.state -eq 'PENDING'}).Count){
+                                $result.ticket=[guid]::NewGuid().ToString('N')
+                                $pendingBulk=@{ticket=$result.ticket;plan=$plan;workers=$j.workers;expires=[DateTime]::UtcNow.AddMinutes(10)}
+                            }
+                        }elseif($j.action -eq 'bulkStatus'){
+                            Assert-ConfigIdentity $cred $company
+                            $result.plan=Read-BulkState $company
+                        }else{
+                            if($j.confirm -isnot [string] -or $j.confirm -cne $company.id){throw 'TENANT'}
+                            if($j.action -eq 'bulkApprove'){
+                                $p=$pendingBulk;$pendingBulk=$null
+                                if(!$p -or $p.expires -lt [DateTime]::UtcNow -or $j.ticket -isnot [string] -or $j.ticket -cne $p.ticket){throw 'EXPIRED'}
+                                $p.plan['owner']=[guid]::NewGuid().ToString('N')
+                                $result.plan=Start-BulkRun $cred $company $p.plan $p.workers
+                                $bulkRun=$result.plan.id;$bulkOwner=$result.plan.owner
+                            }elseif($j.action -eq 'bulkResume'){
+                                if($j.stopped -isnot [bool] -or !$j.stopped -or $j.runId -isnot [string] -or $j.runId -cnotmatch '^[a-f0-9]{32}$'){throw 'VALIDATION'}
+                                $result.plan=Resume-BulkOwner $cred $company $j.runId
+                                $bulkRun=$result.plan.id;$bulkOwner=$result.plan.owner
+                            }else{
+                                if(!$bulkRun -or $j.runId -cne $bulkRun){throw 'EXPIRED'}
+                                $delta=$null
+                                $result.plan=Invoke-BulkStep $cred $company $bulkRun -Owner $bulkOwner -Delta ([ref]$delta) -Reconcile:($j.action -eq 'bulkReconcile') -Cancel:($j.action -eq 'bulkCancel')
+                            }
+                        }
+                        if($j.action -eq 'bulkStep' -and $j.compact -eq $true -and $delta -and $result.plan.status -eq 'APPROVED'){
+                            $result.delta=@{id=$result.plan.id;updatedUtc=$result.plan.updatedUtc;steps=@($delta)}
+                            $result.Remove('plan')
+                        }
+                        $deadline=[DateTime]::UtcNow.AddMinutes(20)
+                        Send-SRDirectResponse $stream 200 'application/json' (ConvertTo-Json -InputObject $result -Depth 30 -Compress)
+                    }catch{
+                        $msg=Get-BulkCode $_
+                        Send-SRDirectResponse $stream 400 'application/json' (ConvertTo-Json -InputObject @{ok=$false;message=($msg+'. Check the batch or load its checkpoint. Never replay uncertain writes.')} -Compress)
                     }
                     continue
                 }

@@ -8,13 +8,13 @@ $stage=Join-Path (Join-Path $env:LOCALAPPDATA 'SR_Universal\InstallStage') $toke
 if(!(Test-Path -LiteralPath $stage -PathType Container)){throw 'Local staging directory is missing.'}
 $expected=@{
  'DispatchRequest.js'='fab0ff0e8d9d4e4dd0f563bc8b937438ccdc08ca5d5413b7c99c682d806f976c'
- 'LibraryLookupEngine.js'='c1ce80c0a7ad52c0f770bda66f0008e296a56a26b806babf4af29c8b618eaaba'
+ 'LibraryLookupEngine.js'='7ac486b8d37b78f80fcfce4a2b966492e84f411c0a3422bbeb718cc8c399bac0'
  'dashboard.html'='655864a290cde4f85fe51e2fefda7340515ee7aa55c38ffe5e1648ffa87cbbf8'
- 'operation-selector.html'='04bc3c3cff7a1b03282b3cb0ff9600942ceec7666fd5aa507caef676f994f92d'
- 'windows.ps1'='3a62e64584725bcf432d42664cb630b351f60d4693b3df4407a300b5ab062f4b'
+ 'operation-selector.html'='99903af104a4596bff9dafa1ba0c13fd5ee8ae3861d50006af8d3b0de421731b'
+ 'windows.ps1'='aa1732d606571009156c86b7c451f966cf8b92060ce5753b8cde47bcac491b0f'
 }
-$lengths=@(6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,2206)
-$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.4.1-api3'
+$lengths=@(6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,4811)
+$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.4.3-api4.1'
 function Get-SRBytesHash([byte[]]$data){
  $h=[Security.Cryptography.SHA256]::Create()
  try{return [BitConverter]::ToString($h.ComputeHash($data)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
@@ -30,7 +30,7 @@ try {
  }
  $archiveBytes=$memory.ToArray()
 }finally{$memory.Dispose()}
-if($archiveBytes.Length -ne 104206 -or (Get-SRBytesHash $archiveBytes) -ne '439cd4f271c5eca0bc1d4b8320e55f8f02609b386fd4c33d34555ee7a9f4fcb6'){throw 'Bundled runtime archive SHA-256 differs. Do not continue.'}
+if($archiveBytes.Length -ne 112811 -or (Get-SRBytesHash $archiveBytes) -ne 'd05c093328881cc7b9f2c19730129fd7fd626cefa2ae49c1e7bf9c917764b5ad'){throw 'Bundled runtime archive SHA-256 differs. Do not continue.'}
 Add-Type -AssemblyName System.IO.Compression
 $memory=[IO.MemoryStream]::new($archiveBytes,$false)
 $zip=$null

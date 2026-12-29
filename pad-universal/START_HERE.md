@@ -1,4 +1,10 @@
-# Config Automation Studio • v1.4.1-api3
-Development candidate for classic Power Automate Desktop. Start with docs/PAD_INSTALLATION_GUIDE.md and docs/USER_GUIDE.md. Use a separate test flow and an authorized DEV company. Do not deploy to production. Read docs/RELEASE_NOTES.md before testing write paths. Windows and tenant acceptance are outstanding.
-
-All five pages are in native-action-match/pages. The selector and runtime install from WorkbookReader. Source and developer checks are included. API2 is the development baseline. API1 remains the original GitHub main revision 0666a16adc9dc360209004b0713fe21771bc0d87. Historical files under docs retain their original versions and scope.
+# API4.1 quick start
+1. Keep your existing API1/API2/API3 flows intact. Resolve any pending writes in their originating version. Do not run different versions against the same tenant concurrently.
+2. Create a separate classic Power Automate Desktop flow with Power Fx disabled. Paste WorkbookReader, LibraryLookupEngine, DispatchRequest and ReportEngine into matching subflows; paste MAIN.txt into Main last. Use the complete files in native-action-match/pages. No Node/Python runtime installation.
+3. Save and check for Unknown Action and missing variable errors. If the tenant/company is not authorized, stop.
+4. Run Main with Chrome and approved PAD extension. Open Connect API / view inventory and authenticate locally using authorized DEV credentials. Never place credentials in Excel or GitHub.
+5. Select a test .xlsx workbook from the Implementation workbook field. Open Bulk configuration workbook. Use examples/API_Bulk_Sample.xlsx with API Bulk and header row 1. Its six synthetic Create rows are for preview. They will create real records if you enable writes, approve and run. Alternatively use a compatible worksheet with supported header names.
+6. Leave Enable reviewed writes unchecked. Set workers to 1. Click Preview workbook batch. Inspect the source rows, HTTP method/path and body, generated activation steps, existing-record skips and errors. Download the report if needed. Preview performs reads, not writes.
+7. Only after service-owner authorization and native DEV acceptance, select Enable reviewed writes, preview again, type the exact company ID and click Approve batch. Click Run / continue. Observe each wave and readback. Pause after a wave, not during a send.
+8. If a request is uncertain, do not repeat it. Load the checkpoint, verify prior execution is stopped, type the same company ID, authorize checkpoint, and use Reconcile (read only). Do not manually delete checkpoints. See docs/API4_BULK_GUIDE.md for limitations.
+9. Existing Access Group and browser-based workbook runs are still available separately. New bulk operations are not a replacement for those workflows.

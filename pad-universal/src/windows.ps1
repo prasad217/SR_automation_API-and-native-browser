@@ -418,6 +418,15 @@ function Enter-SRTenantLock($Frame) {
     $guard=[IO.File]::Open((Join-Path $dir 'admission.guard'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
     try {
         if(Test-Path -LiteralPath (Join-Path $Frame.runDir 'retired.flag')){throw 'This idle run was retired. Start fresh with the workbook.'}
+        # A bulk run reserves the tenant while pending, stopped or uncertain.
+        $bulkRoot=Join-Path $env:LOCALAPPDATA 'SR_Universal/ConfigReviews'
+        if(Test-Path -LiteralPath $bulkRoot){
+            foreach($file in Get-ChildItem -LiteralPath $bulkRoot -Filter '*.bulk.json'){
+                $batch=Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8|ConvertFrom-Json
+                if($batch.status -notin @('COMPLETE','CANCELLED') -and (!$Frame.settings.tenantId -or $batch.company -ceq $Frame.settings.tenantId)){throw 'A bulk checkpoint reserves this tenant. Finish or safely cancel the batch first.'}
+            }
+        }
+
         $noId=!$Frame.settings.tenantId
         foreach($other in Get-ChildItem -LiteralPath $dir -Filter '*.json'){
             $entry=Get-Content -LiteralPath $other.FullName -Raw -Encoding UTF8|ConvertFrom-Json
