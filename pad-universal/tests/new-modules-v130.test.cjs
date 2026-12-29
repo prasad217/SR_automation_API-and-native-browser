@@ -38,5 +38,37 @@ const prod={kind:'VISIBLE_TENANT_ID',label:'Fictional Production (tenant-prod)',
 test('non-test tenant exact confirmed ID and banner supported',()=>{const d=browser('<div>Fictional Production (tenant-prod)</div>');a.doesNotThrow(()=>d.window.SRBrowser.guard('tenant-prod',prod));d.window.close()});
 for(const [id,target] of [['tenant-other',prod],['tenant-prod',{...prod,confirmed:false}],['tenant-prod',{...prod,label:'Another Production (tenant-prod)'}],['tenant-prod',null]])test('non-test wrong/incomplete target rejected '+JSON.stringify([id,target]),()=>{const d=browser('<div>Fictional Production (tenant-prod)</div>');a.throws(()=>d.window.SRBrowser.guard(id,target));d.window.close()});
 test('new GET routes pass allowlist but POST/PUT remain denied',()=>{const d=browser('<div>Fictional Production (tenant-prod)</div>');const calls=[];d.window.XMLHttpRequest=function(){this.open=(m,p)=>calls.push([m,p]);this.setRequestHeader=()=>{};this.getResponseHeader=()=>null;this.send=()=>{this.status=200;this.responseText='[]';this.responseURL=d.window.location.href;this.onload()}};for(const [i,method] of ['GET','POST','PUT'].entries()){const q={method,path:'/settings/api/communication-templates',transport:'browser',tenantId:'tenant-prod',target:prod,internalApproved:true,body:null,write:method!=='GET'};const r=d.window.SRBrowser.dispatch(q,'run','check'+i);a.equal(r.status,method==='GET'?200:403)}a.equal(calls.length,1);d.window.close()});
-test('web operation selector starts empty, validates exact tenant, only exports selected operations',()=>{const d=new JSDOM(fs.readFileSync(__dirname+'/../src/operation-selector.html','utf8'),{runScripts:'dangerously'}),w=d.window,doc=w.document;a.equal(doc.querySelectorAll('input[name=module]').length,8);a.equal(doc.querySelectorAll('input[name=module]:checked').length,0);a.equal(doc.getElementById('download').disabled,true);doc.querySelector('[value=application_fields]').checked=true;doc.getElementById('tenantId').value='tenant-prod';doc.getElementById('visibleLabel').value=prod.label;doc.getElementById('confirmed').checked=true;doc.getElementById('authorized').checked=true;doc.dispatchEvent(new w.Event('change',{bubbles:true}));a.equal(doc.getElementById('download').disabled,false);const selection=w.eval('selection()');a.deepEqual(Array.from(selection.modules),['application_fields']);a.equal(selection.mode,'Analyze');a.equal(selection.tenantId,'tenant-prod');d.window.close()});
+test('selector submits only selected modules and confirmed tenant to the local planner',async()=>{
+ const d=new JSDOM(fs.readFileSync(__dirname+'/../src/operation-selector.html','utf8'),{
+   runScripts:'dangerously',url:'http://127.0.0.1:8080/run/test'
+ });
+ try {
+   const w=d.window,doc=w.document,el=id=>doc.getElementById(id),requests=[];
+   w.fetch=async(path,options)=>{
+     requests.push({path,body:JSON.parse(options.body)});
+     return {ok:true,json:async()=>({ok:true})};
+   };
+   a.equal(doc.querySelectorAll('#modules input').length,8);
+   a.equal(doc.querySelectorAll('#modules input:checked').length,0);
+   a.equal(el('start').disabled,true);
+   Object.defineProperty(el('workbook'),'files',{value:[new w.File(['test'],'fixture.xlsx')]});
+   doc.querySelector('[value=application_fields]').click();
+   el('tenant').value=' tenant-prod ';
+   el('tenant').dispatchEvent(new w.Event('input',{bubbles:true}));
+   a.equal(el('start').disabled,true);
+   el('browserConfirm').click();
+   a.equal(el('start').disabled,false);
+   await el('start').onclick();
+   a.equal(requests.length,1);
+   const {path,body}=requests[0];
+   a.equal(path,'/run/test');
+   a.deepEqual(body.modules,['application_fields']);
+   a.equal(body.mode,'Analyze');
+   a.equal(body.tenant,'tenant-prod');
+   a.equal(body.browserConfirm,true);
+   a.equal(body.workbook,'dGVzdA==');
+   a.equal(body.action,'start');
+   a.equal(el('start').disabled,true);
+ } finally {d.window.close();}
+});
 test('incomplete paginated company values gate restricted rows without stopping unrelated template plan',()=>{const b=F.workbook([F.table('Application Fields',appH,[change(change(change(app,11,'No'),12,'All'),13,'0002')]),F.table('Communication Templates',commH,[comm])]);const m=U.parseWorkbook(b);const s=settings(['application_fields','communication_templates']);const i=U.discover(m,s,(method,path)=>{const p=path.split('?')[0];if(p.endsWith('/values'))return {values:field.values,nextChunkId:'opaque'};if(p.endsWith('/fields'))return org.map(f=>({...f,values:null}));if(p.endsWith('/types'))return ['NORMAL_MESSAGE'];if(p.endsWith('/required-merge-fields'))return {NORMAL_MESSAGE:[]};if(p.endsWith('/languages'))return [{locale:'en'}];if(p.endsWith('/communication-templates'))return [];a.fail(path)});const ops=U.plan(m,i,s).ops;a.equal(ops[0].code,'ORG_CURSOR_CONTRACT');a.equal(ops[1].status,'READY')});

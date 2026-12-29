@@ -31,7 +31,7 @@ function Convert-SRHybridSettings($j,$Company){
     return $settings
 }
 function Invoke-SRHybridBootstrap([string]$SelectorPath){
-    $listener=$null;$cred=$null;$company=$null
+    $listener=$null;$cred=$null;$company=$null;$pendingReview=$null
     try{
         $csrf=[Guid]::NewGuid().ToString('N')+[Guid]::NewGuid().ToString('N')
         $html=[IO.File]::ReadAllText($SelectorPath).Replace('__SR_CSRF__',$csrf)
@@ -51,10 +51,54 @@ function Invoke-SRHybridBootstrap([string]$SelectorPath){
                 if($j.csrf -cne $csrf){Send-SRDirectResponse $stream 403 'application/json' '{"ok":false,"message":"Session authorization failed."}';continue}
                 if($j.action -ceq 'cancel'){Send-SRDirectResponse $stream 200 'application/json' '{"ok":true}';return @{status='CANCELLED'}}
                 if($j.action -ceq 'connect'){
-                    $cred=$null;$company=$null
-                    try{$candidate=New-SRPublicCredential $j;$target=Test-SRPublicConnection $candidate;$cred=$candidate;$company=$target
+                    $cred=$null;$company=$null;$pendingReview=$null
+                    try{$candidate=New-SRPublicCredential $j;$target=Test-SRPublicConnection $candidate -CompanyOnly;$cred=$candidate;$company=$target
                         Send-SRDirectResponse $stream 200 'application/json' (ConvertTo-Json -InputObject @{ok=$true;company=$target} -Compress)
                     }catch{Send-SRDirectResponse $stream 400 'application/json' '{"ok":false,"message":"Connection failed. Verify credentials, company_read/configuration_read, Admin role and access group restrictions."}'}
+                    continue
+                }
+                if($j.action -cin @('previewConfig','approveConfig','reconcileConfig','listValues')){
+                    try{
+                        if(!$company.id -or $j.apiCompany -cne $company.id){throw 'TENANT'}
+                        $result=@{ok=$true}
+                        if($j.action -ceq 'listValues'){
+                            Assert-ConfigIdentity $cred $company
+                            $parent=Resolve-ConfigItem @(Get-ConfigList $cred '/configuration/job-properties') $j.parent
+                            $result.items=@(Get-ConfigList $cred ('/configuration/job-properties/'+$parent.id+'/values')|ForEach-Object{@{id=$_.id;label=$_.label}})
+                        }elseif($j.action -ceq 'previewConfig'){
+                            $pendingReview=$null
+                            $result.review=New-ConfigReview $cred $company $j
+                            if($result.review.status -ceq 'READY'){
+                                $result.ticket=[guid]::NewGuid().ToString('N')
+                                $pendingReview=@{ticket=$result.ticket;review=$result.review;inputRow=$j;expires=[DateTime]::UtcNow.AddMinutes(10)}
+                            }
+                        }elseif($j.action -ceq 'approveConfig'){
+                            $pending=$pendingReview;$pendingReview=$null
+                            if(!$pending -or $j.ticket -isnot [string] -or $pending.ticket -cne $j.ticket -or $j.confirm -isnot [string] -or $j.confirm -cne $company.id -or $j.mode -cne $pending.review.mode){throw 'EXPIRED'}
+                            $result.review=Invoke-ConfigDecision $cred $company $pending
+                        }else{
+                            $pendingReview=$null
+                            $result.review=Invoke-ConfigDecision $cred $company $null -Reconcile
+                        }
+                        Send-SRDirectResponse $stream 200 'application/json' (ConvertTo-Json -InputObject $result -Depth 20 -Compress)
+                    }catch{
+                        $msg=$_.Exception.Message
+                        if($msg -cnotmatch '^(HOLD(_[A-Z_]+)?|AUTHENTICATION|PERMISSION|TENANT|RATE_LIMIT|SERVER|TRANSPORT|UNSUPPORTED|VALIDATION|IDENTITY|INCOMPLETE|DUPLICATE|PARENT|DRIFT|EXPIRED|NOT_FOUND)$'){$msg='UNAVAILABLE'}
+                        Send-SRDirectResponse $stream 400 'application/json' (ConvertTo-Json -InputObject @{ok=$false;message=($msg+'. Check the selection and reconcile possible sends before retrying.')} -Compress)
+                    }
+                    continue
+                }
+                if($j.action -ceq 'readSheet'){
+                    $pendingReview=$null
+                    $sheetResult=Read-ConfigSheet $j
+                    Send-SRDirectResponse $stream 200 'application/json' (ConvertTo-Json -InputObject $sheetResult -Depth 8 -Compress)
+                    continue
+                }
+                if($j.action -ceq 'inventory'){
+                    try{
+                        $snapshot=Get-ConfigurationInventory $cred $company $j
+                        Send-SRDirectResponse $stream 200 'application/json' (ConvertTo-Json -InputObject $snapshot -Depth 5 -Compress)
+                    }catch{Send-SRDirectResponse $stream 400 'application/json' '{"ok":false,"message":"Inventory unavailable. Check the company, read permissions and response completeness."}'}
                     continue
                 }
                 if($j.action -cne 'start'){throw 'Invalid local action.'}

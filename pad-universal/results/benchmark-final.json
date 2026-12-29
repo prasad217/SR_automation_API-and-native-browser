@@ -1,0 +1,50 @@
+[
+  {
+    "folder": "../../SR_Open_API_q9/pad-universal",
+    "duplicates": false,
+    "count": 1000,
+    "prompts": 0,
+    "explicitCorrectIDs": 0,
+    "medianMs": 4.81
+  },
+  {
+    "folder": "../../SR_Open_API_q9/pad-universal",
+    "duplicates": true,
+    "count": 1000,
+    "prompts": 1000,
+    "explicitCorrectIDs": 0,
+    "medianMs": 668.82
+  },
+  {
+    "folder": "../../Config_Automation_API2/pad-universal",
+    "duplicates": false,
+    "count": 1000,
+    "prompts": 0,
+    "explicitCorrectIDs": 0,
+    "medianMs": 5.08
+  },
+  {
+    "folder": "../../Config_Automation_API2/pad-universal",
+    "duplicates": true,
+    "count": 1000,
+    "prompts": 1000,
+    "explicitCorrectIDs": 0,
+    "medianMs": 563.62
+  },
+  {
+    "folder": ".",
+    "duplicates": false,
+    "count": 1000,
+    "prompts": 0,
+    "explicitCorrectIDs": 1000,
+    "medianMs": 8.26
+  },
+  {
+    "folder": ".",
+    "duplicates": true,
+    "count": 1000,
+    "prompts": 0,
+    "explicitCorrectIDs": 1000,
+    "medianMs": 12.34
+  }
+]

@@ -1,0 +1,4 @@
+# Security and approval
+Enter secrets locally. The selector uses a random loopback path and request token. The workbook bridge uses Windows CurrentUser DPAPI. The same Windows account is the trust boundary. Do not commit staged workbooks, reports, session files, request captures or credentials. Protect the user profile and remove local reports according to policy.
+
+Single-record reviews expire after ten minutes. Reconnect invalidates pending approval. The server reconstructs the request and compares with the approved preview, then journals intent under %LOCALAPPDATA%/SR_Universal/ConfigReviews before one send. The per-company file lock covers this editor on one machine only. Run one workflow at a time. No shared cross-machine exclusion or rollback. Journals contain configuration labels and IDs. Protect them as sensitive local data.

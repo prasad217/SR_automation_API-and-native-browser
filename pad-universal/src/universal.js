@@ -102,7 +102,7 @@ function parseWorkbook(book,policy={}){
    if(kind==='communication'){const name=raw(data.communicationName||data.templateName);const id=sheet.name+'|'+table+'|'+key(name);let o=communicationGroups.get(id);if(!o){o={...record,module:'communication_templates',name,variants:[],invalid:false};communicationGroups.set(id,o);model.objects.push(o);}o.invalid=o.invalid||record.invalid;o.variants.push(record);}
    if(kind==='groups'||kind==='templates'){const o={...record,module:kind==='groups'?'access_groups':'offer_templates',name:raw(data[kind==='groups'?'groupName':'templateName'])};try{disposition(o,kind==='groups'?['groupName','description','otherOrgFields']:['templateName','documentPath','language','availability','mergeFields','dateFormat']);check(o.name.trim(),'MISSING_NAME','Configuration name is required.');if(kind==='groups'){check(raw(data.description).trim(),'GROUP_DESCRIPTION','An explicit Access Group description is required.');check(Object.keys(data).some(k=>k.startsWith('org:')),'GROUP_CRITERIA','Supply organization criterion columns; blanks never mean All.');}else{check(raw(data.documentPath).trim(),'DOCUMENT_REQUIRED','Supply the offer template document path.');o.document=(book.documents||[]).find(x=>x.requestedPath===raw(data.documentPath));check(o.document?.status==='VALID','DOCUMENT_REVIEW',o.document?.reason||'Document has not passed local file validation.');check(o.name.length<=400,'OFFER_TEMPLATE_NAME_LIMIT','SAP Academy limits offer template names to 400 characters.');o.mergeFields=raw(data.mergeFields).trim()?answers(data.mergeFields):[];if(Array.isArray(o.document.mergeTokens))check(o.mergeFields.every(t=>o.document.mergeTokens.includes(t)),'MERGE_TOKEN_MISSING','Requested merge fields are missing from the selected document. Tenant token existence still requires independent validation.');}}catch(e){o.invalid=true;o.validation={code:e.code||'VALIDATION',message:e.message};issue(o.validation.code,o.validation.message,source);}model.objects.push(o);}
    if(kind==='questions'&&record.sheetScope==='library'&&!invalid&&(!raw(data.scope).trim()||scope(data.scope)==='library')&&!valueAt(row,map.title).strike&&!valueAt(row,map.question).strike&&raw(data.title).trim()&&raw(data.question).trim()){
-    (model.questionDirectory??=[]).push({name:raw(data.title).trim(),text:raw(data.question),source});
+    (model.questionDirectory??=[]).push({name:raw(data.title).trim(),text:raw(data.question),source,recordId:raw(data.recordId).trim(),metadata:{type:data.type,size:data.size,selection:data.selection,values:data.values,delimiter:data.delimiter,category:data.category}});
    }
    if(kind==='questions'){record.data.category=record.data.category||sectionCategory;questionRows.push(record);}
    if(kind==='answers')answerRows.push(record);
@@ -492,7 +492,7 @@ function validateAssignment(a,q){const d=a.data;disposition(a,['setName','title'
  check(!raw(d.reason).trim(),'REJECTION_LABEL_UNRESOLVED','Rejection Reason display label has no verified identity-discovery contract; supply only the exact approved Reason ID.');
  check(!raw(d.email).trim(),'EMAIL_TEMPLATE_UNRESOLVED','Email template name cannot be verified from available discovery evidence; use approved explicit email content without a template label.');
  if(raw(d.scope).trim())check(scope(d.scope)==='library','SET_QUESTION_SCOPE','Question Set assignments require Screening scope.');
- if(q){const view=q.scope==='library'?expectedQ(q):qView(q);if(raw(d.question).trim())check(raw(d.question)===view.text,'ASSIGNMENT_TEXT_MISMATCH','Assignment question text differs from the resolved library question.');
+ if(q){const view=q.scope==='library'?expectedQ(q):qView(q);if(raw(d.question).trim())check(key(d.question)===key(view.text),'ASSIGNMENT_TEXT_MISMATCH','Assignment question text differs from the resolved library question.');
   if(raw(d.type).trim()||raw(d.size).trim()||raw(d.selection).trim()){const t=questionType(d.type||q.type,d.size||view.inputSize,d.selection||view.selection);check(t.type===view.type&&(!t.inputSize||t.inputSize===view.inputSize)&&(!t.selection||t.selection===view.selection),'ASSIGNMENT_TYPE_MISMATCH','Assignment type/size/selection differs or is not independently exposed.');}
   if(raw(d.diversity).trim())check(boolean(d.diversity,'diversity')===view.diversity,'ASSIGNMENT_DIVERSITY_MISMATCH','Assignment Diversity differs from library metadata.');
   if(raw(d.currency).trim())check(view.type==='currency'&&currency(d.currency)===view.currency,'ASSIGNMENT_CURRENCY_MISMATCH','Assignment currency differs from library metadata.');
@@ -521,7 +521,61 @@ function setWriteConflict(expected,sets,baseline,notices,source){
 function setCheck(ok,code,message,details={}){check(ok,code,message,details);}
 // Resolve before building rules. Keep the original workbook and approved input immutable.
 // Bind decisions to worksheet coordinates, original input and a fresh catalog.
+// Resolve from one run's immutable discovery snapshot. Never use inventory order as a tie break.
+function bindWorkbookEvidence(model,inv){
+ const names=new Map(),texts=new Map(),ids=new Map(),masters=new Map();
+ function add(map,v,item){const k=key(v);if(!k)return;if(!map.has(k))map.set(k,new Set());map.get(k).add(item);}
+ for(const q of inv.questions||[]){
+  if(q.scope!=='ORG_SPECIFIC'||q.deleted||q.archived||q.active===false||!q.id||!q.name)continue;
+  add(names,q.name,q);add(texts,q.label,q);add(texts,q.defaultLabel,q);
+  for(const id of new Set([q.id,q.canonicalId]))if(id){if(!ids.has(id))ids.set(id,[]);ids.get(id).push(q);}
+ }
+ for(const m of model.questionDirectory||[])add(masters,m.name,m);
+ for(const o of model.objects){
+  if(o.module!=='question_sets'||o.invalid)continue;
+  const renamed=new Map();
+  for(const a of o.assignments||[]){
+   const d=a.data,title=raw(d.title),k=key(title),id=raw(d.recordId).trim();
+   const named=names.get(k),master=[...(masters.get(k)||[])];
+   const pool=new Set([...(named||[]),...(texts.get(k)||[])]);
+   const evidence=master.length===1?master[0]:null;
+   const candidates=id?(ids.get(id)||[]):[...pool];
+   if(!id&&!evidence&&!d.question&&!d.type&&!d.values&&(!named||pool.size!==1))continue;
+   const matches=candidates.filter(q=>{
+    if(!pool.has(q)||ids.get(q.id)?.length!==1)return false;
+    if(evidence&&key(q.name)!==key(evidence.name))return false;
+    for(const text of [evidence?.text,d.question])if(key(text)&&![q.label,q.defaultLabel].some(v=>key(v)===key(text)))return false;
+    if(evidence?.recordId&&![q.id,q.canonicalId].includes(evidence.recordId))return false;
+    for(const meta of [evidence?.metadata,d]){
+     if(!meta)continue;
+     if(meta.category&&q.category&&key(meta.category)!==key(q.category))return false;
+     const fields={};
+     for(const field of ['type','size','selection','values','delimiter','scope','currency'])if(meta[field])fields[field]=meta[field];
+     if(meta!==d&&!q.type)continue;
+     try{validateAssignment({data:fields,source:a.source},q);}catch{return false;}
+    }
+    return true;
+   });
+   if((id||evidence)&&!matches.length&&(pool.size||id)){
+    o.invalid=true;o.validation={code:'ASSIGNMENT_ID_MISMATCH',message:(a.source?.sheet||'Question set')+' row '+a.source?.row+' — Question ID / wording conflicts with library or master for '+title};break;
+   }
+   if(matches.length!==1||(!id&&master.length>1))continue;
+   const q=matches[0];
+   if(!id&&pool.size===1&&title===q.name&&!evidence)continue;
+   if(title!==q.name){if(!renamed.has(title))renamed.set(title,new Set());renamed.get(title).add(q.name);}
+   if(d.recordId!==q.id||title!==q.name){
+    (o.decisions??=[]).push({source:a.source,original:title,master:evidence?.source,choice:{name:q.name,id:q.id,label:q.label,type:q.type}});
+    d.title=q.name;d.recordId=q.id;
+   }
+  }
+  for(const a of o.assignments||[])for(const field of ['parent','child']){
+   const found=renamed.get(a.data[field]);if(found?.size===1)a.data[field]=[...found][0];
+  }
+ }
+}
+
 function resolutionPlan(model,inv,settings,answers,shown){
+ if(!answers)bindWorkbookEvidence(model,inv);
  const tasks=[],catalog=[],creates=[],selected=new Set(settings.modules),extra=new Set();
  const live=inv.questions.filter(q=>q.scope==='ORG_SPECIFIC'&&!q.deleted&&!q.archived&&q.active!==false&&q.id&&q.name);
  const normalize=s=>key(s).replace(/[\p{P}\s]+/gu,' ').trim();
@@ -858,7 +912,7 @@ function planAdditional(op,inv){const o=op.object;
 function additionalReport(op,workbook){return {workbook:raw(workbook).split(/[\\/]/).pop(),worksheet:op.object.source.sheet,sourceRow:op.object.source.row,name:op.name,existingSystemId:op.baseline?.id||null,reason:op.message,errorCategory:op.code,action:'SKIP_AFFECTED_CONFIGURATION',suggestedCorrection:op.message,creationStatus:op.baseline?'EXISTING':'NOT_CREATED',verificationStatus:'NOT_VERIFIED',activationStatus:'NOT_ATTEMPTED',capabilityGate:true,expected:op.expected,criteriaResolution:op.criteriaResolution||null};}
 
 function executionBinding(settings){return {mode:settings.mode,modules:[...settings.modules].sort(),tenantId:settings.tenantId||'',target:settings.target||null,internalApproved:settings.internalApproved===true,...(settings.publicApi?{publicApi:true,apiAuthorized:settings.apiAuthorized===true}:{})};}
-function plan(model,inv,settings){const ops=[];for(const o of model.objects.filter(o=>settings.modules.includes(o.module))){let op={object:o,key:o.key,module:o.module,name:o.name,status:'READY',operation:'CREATE',baseline:null};try{
+function plan(model,inv,settings){if(!settings.interactiveResolution)bindWorkbookEvidence(model,inv);const ops=[];for(const o of model.objects.filter(o=>settings.modules.includes(o.module))){let op={object:o,key:o.key,module:o.module,name:o.name,status:'READY',operation:'CREATE',baseline:null};try{
  if(o.omissions?.length)op.notices=o.omissions.slice();
  check(!o.resolutionSkip,'USER_SKIPPED',o.omissions?.length&&!o.assignments.length?'No questions remain after skipping workbook rows.':'Skipped entire item during workbook resolution.');
  check(!o.omittedDependency,'SKIPPED_BRANCH_REFERENCE','A remaining branch references a skipped question. Resolve or omit the related branch before saving.');check(!o.invalid,o.validation?.code||'SOURCE_INVALID',o.validation?.message||'Source rows contain unresolved validation issues.');if(o.standard){op.status='STANDARD_NOT_CREATED';ops.push(op);continue;}

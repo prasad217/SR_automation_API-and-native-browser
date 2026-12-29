@@ -77,7 +77,7 @@ function Test-SRSelectedWorksheet([string]$Name,[string[]]$Modules){
     if($known[$n] -eq 'job_specific_questions' -and $Modules -contains 'job_specific_sets'){return $true}
     return $false
 }
-function Read-SRWorkbook([string]$WorkbookPath,[switch]$SkipDocuments,[scriptblock]$OnProgress,[int]$MaxSeconds=180,[string[]]$SelectedModules=@()) {
+function Read-SRWorkbook([string]$WorkbookPath,[switch]$SkipDocuments,[scriptblock]$OnProgress,[int]$MaxSeconds=180,[string[]]$SelectedModules=@(),[string]$ExactSheet='') {
     $progressState=@{rows=0};$progress={param($Stage,$Sheet,$Row,$Done,$Total) if($watch.Elapsed.TotalSeconds -gt $MaxSeconds){throw 'Workbook processing exceeded its 180-second boundary. Split very large sheets or inspect the workbook; no write occurred.'};if($OnProgress){& $OnProgress $Stage $Sheet $Row $Done $Total}}
     $watch=[Diagnostics.Stopwatch]::StartNew()
     if(!(Test-Path -LiteralPath $WorkbookPath -PathType Leaf)){throw 'Select a saved local workbook.'}
@@ -108,6 +108,7 @@ function Read-SRWorkbook([string]$WorkbookPath,[switch]$SkipDocuments,[scriptblo
         $sheets=New-Object 'System.Collections.Generic.List[object]'
         foreach($sh in $wb.SelectNodes("//*[local-name()='sheets']/*[local-name()='sheet']")){
             $name=$sh.GetAttribute('name')
+            if($ExactSheet -and $name -cne $ExactSheet){continue}
             if($SelectedModules.Count -gt 0 -and !(Test-SRSelectedWorksheet $name $SelectedModules)){continue}
             & $progress 'Reading worksheet' $name 0 0 0;$state=$sh.GetAttribute('state');if(!$state){$state='visible'}
             $id=($sh.Attributes|Where-Object{$_.LocalName -eq 'id'}|Select-Object -First 1).Value

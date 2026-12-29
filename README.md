@@ -1,16 +1,8 @@
-# SmartRecruiters API & Native Browser Automation
+# Config Automation Studio
+**v1.4.1-api3 · Development candidate**
 
-API-first SmartRecruiters configuration automation with the existing Power Automate Desktop framework.
+This branch extends the existing PAD implementation. The workbook flow retains Access Groups, screening and job-specific questions, question sets and restricted communication templates. An independent API panel adds reviewed single-record operations and readback.
 
-## Current release
+[Installation](pad-universal/docs/PAD_INSTALLATION_GUIDE.md) · [Five PAD pages](pad-universal/native-action-match/pages) · [User guide](pad-universal/docs/USER_GUIDE.md) · [Capabilities](pad-universal/docs/API_CAPABILITY_MATRIX.md) · [Tests](pad-universal/docs/TEST_RESULTS.md) · [Limitations](pad-universal/docs/RELEASE_NOTES.md)
 
-**v1.4.0-api1 — development candidate.**
-
-- [Installation and technical documentation](pad-universal/docs/V1_4_0_API_FIRST.md)
-- [Five matching paste-ready PAD pages](pad-universal/native-action-match/pages/)
-- [API capability inventory](pad-universal/docs/API_COVERAGE.csv)
-- [Regression validation summary](pad-universal/results/api-first-validation.json)
-
-The project preserves its original layout under `pad-universal/`. The initial import is based on `prasad217/SR_Complete_config` commit `2eaf5adcc893ca6433542cb04cec2780bcd25b44`. The original repository remains separate and unchanged.
-
-Native Windows PAD and authenticated DEV acceptance are pending. Enter credentials only in the local application; never commit credentials, customer workbooks, run artifacts or tokens.
+Do not provide credentials in issues or chat. Native PAD and live tenant acceptance remain pending.

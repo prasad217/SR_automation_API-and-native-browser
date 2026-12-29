@@ -12,9 +12,14 @@ function New-SRPublicCredential($InputObject) {
 }
 function Invoke-SRPublicHttp([string]$Method,[string]$Path,$Headers,$Body,[string]$ContentType='application/json'){
     # Only documented paths on the fixed HTTPS origin. Redirects are forbidden.
-    if($Method -notin @('GET','POST','PUT') -or $Path -notmatch '^/(identity/oauth/token|configuration/(company|access-groups(?:/[A-Za-z0-9_.~-]+)?|job-properties(?:/[A-Za-z0-9_.~-]+/values)?))(?:\?pageSize=\d{1,4}(?:&pageId=[A-Za-z0-9_.~%+-]{1,6144})?)?$'){throw 'Public API route is not allowlisted.'}
-    if($Path -eq '/identity/oauth/token' -and $Method -ne 'POST'){throw 'Invalid token request.'}
-    if($Method -ne 'GET' -and $Path -ne '/identity/oauth/token' -and !(($Method -eq 'POST' -and $Path -ceq '/configuration/access-groups') -or ($Method -eq 'PUT' -and $Path -cmatch '^/configuration/access-groups/[A-Za-z0-9_.~-]+$'))){throw 'Public write route is not allowlisted.'}
+    $id='[A-Za-z0-9_-]{1,100}'
+    $base='/configuration/job-properties'
+    $read=$Method -ceq 'GET' -and $Path -cmatch '^/configuration/(company|departments(?:/[A-Za-z0-9_-]+)?|hiring-processes(?:/[A-Za-z0-9_-]+)?|access-groups(?:/[A-Za-z0-9_.~-]+)?|job-properties(?:/[A-Za-z0-9_.~-]+(?:/values)?)?)(?:\?pageSize=\d{1,4}(?:&pageId=[A-Za-z0-9_.~%+-]{1,6144})?)?$'
+    $post=$Method -ceq 'POST' -and ($Path -cin @('/identity/oauth/token','/configuration/access-groups','/configuration/departments',$base) -or $Path -cmatch "^$base/$id/values$" )
+    $put=$Method -ceq 'PUT' -and ($Path -cmatch '^/configuration/access-groups/[A-Za-z0-9_.~-]+$' -or $Path -cmatch "^$base/$id/activation$")
+    $patch=$Method -ceq 'PATCH' -and $Path -cmatch "^$base/$id(/values/$id)?$"
+    if(!$read -and !$post -and !$put -and !$patch){throw 'Public API route is not allowlisted.'}
+    if($patch){$ContentType='application/json-patch+json'}
     if($Path -match '/\.\.?(/|\?|$)'){throw 'Invalid API path segment.'}
     $args=@{Uri=('https://api.smartrecruiters.com'+$Path);Method=$Method;Headers=$Headers;UseBasicParsing=$true;TimeoutSec=30;MaximumRedirection=0;ErrorAction='Stop'}
     if($null -ne $Body){$args.Body=$Body;$args.ContentType=$ContentType}
@@ -57,9 +62,10 @@ function Invoke-SRPublicRequest($Credential,[string]$Method,[string]$Path,$Body)
     }
     return $r
 }
-function Test-SRPublicConnection($Credential){
+function Test-SRPublicConnection($Credential,[switch]$CompanyOnly){
     $c=Invoke-SRPublicRequest $Credential 'GET' '/configuration/company' $null
     if($c.status -ne 200 -or !$c.body.identifier -or !$c.body.name){throw 'Company identity could not be verified. Check company_read/configuration_read and role.'}
+    if($CompanyOnly){return @{id=[string]$c.body.identifier;name=[string]$c.body.name;readVerified=$false}}
     $g=Invoke-SRPublicRequest $Credential 'GET' '/configuration/access-groups?pageSize=1' $null
     if($g.status -ne 200 -or $null -eq $g.body.PSObject.Properties['content']){throw 'Access Group read permission could not be verified. Check configuration_read, Admin role and access restrictions.'}
     return @{id=[string]$c.body.identifier;name=[string]$c.body.name;readVerified=$true}
@@ -107,4 +113,21 @@ function Invoke-SRPublicPending($Frame,$Request){
         Save-SRPublicCredential $Frame $credential
         return $res
     }catch{return @{status=0;body=@{message='Public API authentication or transport unavailable. Resume with fresh credentials; uncertain writes are not repeated.'}}}
+}
+
+function Get-ConfigurationInventory($Credential,$Company,$Request){
+    $routes=@{departments='departments';fields='job-properties';processes='hiring-processes'}
+    if(!$Credential -or !$Company.id -or $Request.apiCompany -isnot [string] -or $Request.apiCompany -cne $Company.id -or $Request.kind -isnot [string] -or !$routes.ContainsKey($Request.kind)){throw 'Invalid inventory selection.'}
+    $identity=Invoke-SRPublicRequest $Credential 'GET' '/configuration/company' $null
+    if($identity.status -ne 200 -or $identity.body.identifier -cne $Company.id){throw 'Company changed.'}
+    $response=Invoke-SRPublicRequest $Credential 'GET' ('/configuration/'+$routes[$Request.kind]) $null
+    $data=$response.body
+    if($response.status -ne 200 -or $data.content -isnot [array] -or ($data.totalFound -isnot [int] -and $data.totalFound -isnot [long]) -or $data.totalFound -ne $data.content.Count -or $data.nextPageId){throw 'Incomplete inventory.'}
+    $seen=New-Object 'Collections.Generic.HashSet[string]'
+    $items=@(foreach($row in $data.content){
+        $label=if($Request.kind -eq 'processes'){$row.name}else{$row.label}
+        if($row.id -isnot [string] -or !$row.id.Trim() -or !$seen.Add($row.id) -or $label -isnot [string] -or !$label.Trim()){throw 'Invalid or duplicate identity.'}
+        @{id=$row.id;label=$label}
+    })
+    return @{ok=$true;items=$items}
 }
