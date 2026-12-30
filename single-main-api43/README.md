@@ -1,5 +1,18 @@
 # API4.3 | All full pages
 
+## Embedded Main for a laptop without downloads
+
+Use only where your organization permits pasted PAD flows, local script files and PowerShell execution. No download, online installer or manual runtime copy is needed for these options. Use GitHub's Copy raw file on **one** of these two text files. Copy.html and the older ZIP cover the separate manual installation options below.
+
+- **[MAIN_EMBEDDED.txt](MAIN_EMBEDDED.txt)** is the complete flow. Paste it once into a blank Main in a fresh classic flow with Power Fx disabled. No subflows.
+- **[PREPEND_SETUP.txt](PREPEND_SETUP.txt)** is only the preparation block. Insert it once before line 1 in an existing API4.3 Single Main. It can also be run alone in a blank flow to check installation without launching the app. Look for BundleState status READY. Do not combine it with MAIN_EMBEDDED.
+
+At launch PowerShell checks 14 hashes in %LOCALAPPDATA%\SR_Universal\Runtime\v1.4.5-api4.3. If any files are missing, it reconstructs the bundled archive under SR_Universal\InstallStage, verifies its SHA-256 and all individual files, and adds only missing files. Existing mismatches stop preparation. The runtime persists across runs. An interruption may leave partial staging files. No execution policy changes, external downloads or automatic tenant writes are part of setup. Do not bypass corporate restrictions. If IT blocks the operation, stop and ask IT for approval.
+
+Check for unknown actions before running. Keep reviewed writes off, use one worker and test only in authorized DEV. The first run can take longer than later launches. Windows PAD import and execution remain unverified.
+
+## Alternative layouts with manual runtime installation
+
 Use ONE option in a fresh classic PAD flow with Power Fx off. Use GitHub Copy raw file or the extracted Copy.html. These are alternate layouts of the same workflow. Do not run with unknown actions.
 
 ## A. Single Main
@@ -13,9 +26,7 @@ Create four global subflows and paste the corresponding complete file into each 
 
 ## Before running
 Download and extract API43_Full_Pages.zip. The same 14 runtime files are used by all options. If already installed from the previous Single Main package and hashes match, keep them.
-If allowed by IT, open Windows PowerShell in the extracted folder and run .\Install-Runtime.ps1 to copy only missing files and verify all 14 hashes. To check an existing installation without copying, run .\Install-Runtime.ps1 -CheckOnly. The installer does not execute any runtime file. Never change execution policy to run these scripts.
-
-Manual installation option. Press Win+R, enter %LOCALAPPDATA% and open SR_Universal then Runtime. Create those folders if missing. Copy the included v1.4.5-api4.3 folder from SR_Universal/Runtime here. The result must contain %LOCALAPPDATA%\SR_Universal\Runtime\v1.4.5-api4.3\WorkbookReader_BootJson.ps1 and 13 other files. If that version folder already exists, compare files first and add only missing files if existing hashes match. Do not overwrite mismatches or modify any Runs, Locks or ConfigReviews folders. Get IT approval where required for local PowerShell scripts. Do not bypass policy.
+Press Win+R, enter %LOCALAPPDATA% and open SR_Universal then Runtime. Create those folders if missing. Copy the included v1.4.5-api4.3 folder from SR_Universal/Runtime here. The result must contain %LOCALAPPDATA%\SR_Universal\Runtime\v1.4.5-api4.3\WorkbookReader_BootJson.ps1 and 13 other files. If that version folder already exists, compare files first and add only missing files if existing hashes match. Do not overwrite mismatches or modify any Runs, Locks or ConfigReviews folders. Get IT approval where required for local PowerShell scripts. Do not bypass policy.
 
 Use an authorized DEV environment with reviewed writes OFF and one worker. Keep credentials in the local UI. Resolve previous checkpoints with their original flow. Native PAD, Windows PowerShell 5.1 and live services have not been tested.
 
