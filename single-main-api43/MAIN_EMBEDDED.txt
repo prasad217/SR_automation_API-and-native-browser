@@ -968,6 +968,83 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
         IF BootSync['status'] = $'''ERROR''' THEN
             EXIT Code: 1 ErrorMessage: BootSync['message']
         END
+        IF Boot['apiOnly'] = False THEN
+            SET ProgressText TO $'''Checking the visible Settings tenant before transferring workbook data'''
+            SET PowershellOutput TO $''''''
+            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'
+            $f=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\'%FrameB64%\')))
+            $identity=ConvertTo-Json -InputObject @{id=$f.settings.tenantId;target=$f.settings.target} -Compress -Depth 5
+            Write-Output ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($identity)))'''
+            Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+            SET LocalScriptText TO $''''''
+            IF PowershellOutput = $'''''' THEN
+                EXIT Code: 1 ErrorMessage: $'''Browser identity preparation returned no output. No workbook transfer started.'''
+            END
+            SET IdentityPacket TO PowershellOutput
+            SET VerifyBrowser TO $'''function ExecuteScript(){
+        \'use strict\';
+        const scan=(root,selector)=>{const out=new Set(),seen=new Set();function walk(r){if(!r||seen.has(r))return;seen.add(r);if(r.matches?.(selector))out.add(r);r.querySelectorAll(selector).forEach(e=>out.add(e));if(r.shadowRoot)walk(r.shadowRoot);r.querySelectorAll(\'*\').forEach(e=>{if(e.shadowRoot)walk(e.shadowRoot);});}walk(root);return [...out].filter(e=>e.isConnected);};
+        const visible=e=>!!e?.isConnected&&e.getClientRects().length>0&&!e.hidden&&getComputedStyle(e).display!==\'none\'&&getComputedStyle(e).visibility!==\'hidden\';
+        const one=(a,name)=>{if(a.length!==1)throw Error(name+\': expected one control, found \'+a.length);return a[0];};
+        function guard(tenantId,target){
+         if(location.protocol!==\'https:\'||![\'www.smartrecruiters.com\',\'smartrecruiters.com\'].includes(location.hostname)||!location.pathname.startsWith(\'/settings/\'))throw Error(\'Wrong origin or settings route.\');
+         if(scan(document,\'input[type=password]\').some(visible))throw Error(\'Authentication required.\');
+         const banners=scan(document,\'[role=alert],[role=alertdialog]\');if(banners.some(e=>visible(e)&&/session expired|access denied|captcha|unusual activity|temporarily restricted/i.test(e.textContent)))throw Error(\'Authentication or permission interruption.\');
+         const owned=e=>{for(let n=e;n;n=n.parentElement||n.getRootNode()?.host){if(n.getAttribute?.(\'data-test\')===\'sq-question-editor-dialog\')return true;}return false;};
+         if(scan(document,\'dialog[open],[aria-modal=true],[role=alertdialog]\').some(e=>visible(e)&&!owned(e)))throw Error(\'Blocking dialog present.\');
+         const nodes=scan(document,\'*\'),testLabel=/\\btest\\b|\\bdemo\\b|\\bsandbox\\b|\\bdev\\b/i;
+         const norm=x=>String(x||\'\').normalize(\'NFKC\').replace(/\\s+/g,\' \').trim();
+         if(target?.kind===\'VISIBLE_TEST_LABEL\'){
+          if(tenantId||target.testConfirmed!==true||!norm(target.label)||norm(target.label).length>180||!testLabel.test(target.label))throw Error(\'No-ID mode requires an explicitly confirmed, unique visible DEV/test/demo/sandbox label.\');
+          if(!nodes.some(e=>visible(e)&&norm(e.textContent)===norm(target.label)))throw Error(\'Approved visible test environment label changed or is missing.\');
+         }else if(target?.kind===\'VISIBLE_TENANT_ID\'){
+          if(!tenantId||!/^[-_a-zA-Z0-9]{3,100}$/.test(tenantId)||target.confirmed!==true||!norm(target.label)||norm(target.label).length>350||!norm(target.label).endsWith(\'(\'+tenantId+\')\'))throw Error(\'Exact authorized tenant ID and full visible banner required.\');
+          if(!nodes.some(e=>visible(e)&&norm(e.textContent)===norm(target.label)))throw Error(\'Approved tenant banner changed or is missing.\');
+         }else if(target)throw Error(\'Unknown target identity mode.\');
+         else if(!tenantId||!nodes.some(e=>visible(e)&&e.textContent.length<350&&testLabel.test(e.textContent)&&e.textContent.includes(\'(\'+tenantId+\')\')))throw Error(\'Approved test tenant banner identity is not visible.\');
+        }
+        
+        try{
+         const info=JSON.parse(decodeURIComponent(escape(atob(\'%IdentityPacket%\'))));
+         try {guard(info.id,info.target);return \'READY\'}
+         catch(e){
+         const msg=e.message;
+         if(msg===\'Approved test tenant banner identity is not visible.\'){
+         const nodes=scan(document,\'*\').filter(el=>visible(el)&&el.textContent.length<350);
+         if(nodes.some(el=>el.textContent.includes(\'(\'+info.id+\')\')))return \'ID found in parentheses but no test label beside it. Check the exact full banner on Settings.\';
+         if(nodes.some(el=>el.textContent.trim()===info.id))return \'Only a standalone ID was found. The current mixed run requires a verified tenant banner. Do not change the ID.\';
+         if(nodes.some(el=>el.textContent.includes(info.id)))return \'The ID is present but not in the required banner format. Check the tenant banner on Settings.\';
+         return \'Expected ID missing on this Settings tab. Check the signed-in company and the visible environment banner.\';
+         }
+         return [\'Wrong origin or settings route.\',\'Authentication required.\',\'Authentication or permission interruption.\',\'Blocking dialog present.\',\'Approved tenant banner changed or is missing.\',\'Approved visible test environment label changed or is missing.\'].includes(msg)?msg:\'Unable to confirm the selected browser target.\';
+         }
+        }catch(e){return \'Browser target check failed.\'}
+        }'''
+            SET GuardResult TO $'''Browser returned no result'''
+            LOOP GuardAttempt FROM 1 TO 12 STEP 1
+                WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: VerifyBrowser Result=> GuardResult
+                IF GuardResult = $'''READY''' THEN
+                    EXIT LOOP
+                END
+                WAIT 1
+            END
+            IF GuardResult <> $'''READY''' THEN
+                SET PowershellOutput TO $''''''
+                SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'
+                $f=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\'%FrameB64%\')))
+                $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\windows.ps1\'
+                if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'0f2b5bc58fd7f88fd3d75b42906dda0852c0d04f8e4eeb7d4d2a9528be5718bc\'){throw \'Runtime mismatch\'}
+                . $p
+                if($f.runId -cnotmatch \'^[a-zA-Z0-9_-]+$\' -or $f.runDir -ine (Join-Path $env:LOCALAPPDATA (\'SR_Universal\\Runs\\\'+$f.runId))){throw \'Run identity differs\'}
+                Remove-SRPublicCredential $f
+                Add-SRJournal $f.runDir @{at=[datetime]::UtcNow.ToString(\'o\');event=\'ERROR\';error=@{code=\'BROWSER_GUARD\';message=\'Browser preflight failed before context transfer.\'}}
+                Write-SRAtomic (Join-Path $f.runDir \'progress.json\') (ConvertTo-Json -InputObject @{stage=\'HALTED\';detail=\'BROWSER_GUARD before context transfer\';updatedAt=[datetime]::UtcNow.ToString(\'o\')} -Compress)
+                Write-Output \'HALTED\''''
+                Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                SET LocalScriptText TO $''''''
+                EXIT Code: 1 ErrorMessage: $'''BROWSER_GUARD before workbook transfer. %GuardResult%'''
+            END
+        END
     END
     SET LibraryPacketJson TO $''''''
     SET PowershellOutput TO $''''''
