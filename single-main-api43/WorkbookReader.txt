@@ -1,0 +1,25 @@
+SET BootJson TO $''''''
+SET PowershellOutput TO $''''''
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\WorkbookReader_BootJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e6be4362c155dfaa6fbba7c7e134fa8fcf521cbca13742ceca84faabd919e8c3\'){throw \'Missing or modified runtime file\'}; & $p'''
+Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+SET BootJson TO PowershellOutput
+SET LocalScriptText TO $''''''
+SET PowershellOutput TO $''''''
+IF BootJson = $'''''' THEN
+    EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
+END
+Variables.ConvertJsonToCustomObject Json: BootJson CustomObject=> Boot
+IF Boot['status'] = $'''ERROR''' THEN
+    EXIT Code: 1 ErrorMessage: Boot['message']
+END
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}

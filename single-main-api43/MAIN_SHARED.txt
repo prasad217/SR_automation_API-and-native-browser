@@ -1,8 +1,10 @@
 SET BootJson TO $''''''
-Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\WorkbookReader_BootJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e6be4362c155dfaa6fbba7c7e134fa8fcf521cbca13742ceca84faabd919e8c3\'){throw \'Missing or modified runtime file\'}; & $p''' ScriptOutput=> BootJson ScriptError=> ScriptError
-IF ScriptError <> $'''''' THEN
-    EXIT Code: 1 ErrorMessage: ScriptError
-END
+SET PowershellOutput TO $''''''
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\WorkbookReader_BootJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e6be4362c155dfaa6fbba7c7e134fa8fcf521cbca13742ceca84faabd919e8c3\'){throw \'Missing or modified runtime file\'}; & $p'''
+CALL RunLocalScript
+SET BootJson TO PowershellOutput
+SET LocalScriptText TO $''''''
+SET PowershellOutput TO $''''''
 IF BootJson = $'''''' THEN
     EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
 END
@@ -27,13 +29,15 @@ SET Finished TO False
 LOOP EngineCycle FROM 1 TO 1000000 STEP 1
     SET ProgressText TO $'''Preparing library context for engine cycle %EngineCycle%'''
     IF EngineCycle = 1 THEN
-        Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_BootSyncJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'2115a9879e8508d8759343d89492a986c3d4a1e19112c6ad2615948bc72677a4\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+        SET PowershellOutput TO $''''''
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_BootSyncJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'2115a9879e8508d8759343d89492a986c3d4a1e19112c6ad2615948bc72677a4\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%FrameB64%\'''' ScriptOutput=> BootSyncJson ScriptError=> ScriptError
-        IF ScriptError <> $'''''' THEN
-            EXIT Code: 1 ErrorMessage: ScriptError
-        END
+    & $p $folder \'%FrameB64%\''''
+        CALL RunLocalScript
+        SET BootSyncJson TO PowershellOutput
+        SET LocalScriptText TO $''''''
+        SET PowershellOutput TO $''''''
         IF BootSyncJson = $'''''' THEN
             EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
         END
@@ -43,13 +47,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
         END
     END
     SET LibraryPacketJson TO $''''''
-    Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'1d05e541be6bb8e0d2f465b5160267f6398f8d75f4b6589cad61831e1d068c19\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+    SET PowershellOutput TO $''''''
+    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'1d05e541be6bb8e0d2f465b5160267f6398f8d75f4b6589cad61831e1d068c19\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%EngineCycle%\'''' ScriptOutput=> LibraryPacketJson ScriptError=> ScriptError
-    IF ScriptError <> $'''''' THEN
-        EXIT Code: 1 ErrorMessage: ScriptError
-    END
+    & $p $folder \'%EngineCycle%\''''
+    CALL RunLocalScript
+    SET LibraryPacketJson TO PowershellOutput
+    SET LocalScriptText TO $''''''
+    SET PowershellOutput TO $''''''
     IF LibraryPacketJson = $'''''' THEN
         EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
     END
@@ -65,13 +71,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
     IF UploadLastIndex >= 0 THEN
         LOOP UploadIndex FROM 0 TO UploadLastIndex STEP 1
             SET ProgressText TO $'''Uploading workbook context chunk %UploadIndex% / %UploadLastIndex% (zero-based)'''
-            Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_UploadJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+            SET PowershellOutput TO $''''''
+            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_UploadJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\'''' ScriptOutput=> UploadJson ScriptError=> ScriptError
-            IF ScriptError <> $'''''' THEN
-                EXIT Code: 1 ErrorMessage: ScriptError
-            END
+    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\''''
+            CALL RunLocalScript
+            SET UploadJson TO PowershellOutput
+            SET LocalScriptText TO $''''''
+            SET PowershellOutput TO $''''''
             IF UploadJson = $'''''' THEN
                 EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
             END
@@ -114,13 +122,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
             SET ProgressText TO $'''Receiving tick chunk %ReceiveIndex% / %ReceiveLastIndex% (zero-based)'''
             SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
             WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
-            Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+            SET PowershellOutput TO $''''''
+            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\'''' ScriptOutput=> AppendJson ScriptError=> ScriptError
-            IF ScriptError <> $'''''' THEN
-                EXIT Code: 1 ErrorMessage: ScriptError
-            END
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\''''
+            CALL RunLocalScript
+            SET AppendJson TO PowershellOutput
+            SET LocalScriptText TO $''''''
+            SET PowershellOutput TO $''''''
             IF AppendJson = $'''''' THEN
                 EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
             END
@@ -132,13 +142,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
     END
     SET ProgressText TO $'''Processing analysis result (cycle %EngineCycle%)'''
     SET ControlJson TO $''''''
-    Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'3e407e094fa7d93def816340bef638e321bc65c1a9d85ab5c8d08650c27f7131\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+    SET PowershellOutput TO $''''''
+    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'3e407e094fa7d93def816340bef638e321bc65c1a9d85ab5c8d08650c27f7131\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%EngineCycle%\' \'%TickCodec%\' \'%LibraryTransferId%\'''' ScriptOutput=> ControlJson ScriptError=> ScriptError
-    IF ScriptError <> $'''''' THEN
-        EXIT Code: 1 ErrorMessage: ScriptError
-    END
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%EngineCycle%\' \'%TickCodec%\' \'%LibraryTransferId%\''''
+    CALL RunLocalScript
+    SET ControlJson TO PowershellOutput
+    SET LocalScriptText TO $''''''
+    SET PowershellOutput TO $''''''
     IF ControlJson = $'''''' THEN
         EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
     END
@@ -150,13 +162,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
     IF Control['status'] = $'''REQUEST''' THEN
         SET ProgressText TO $'''Preparing next authorized request'''
         SET DispatchPacketJson TO $''''''
-        Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_DispatchPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8214769b160ca38fe190e8b28ce8a27e5573bfffdfd3482ae44acfd6236c5811\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+        SET PowershellOutput TO $''''''
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_DispatchPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8214769b160ca38fe190e8b28ce8a27e5573bfffdfd3482ae44acfd6236c5811\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-        & $p $folder''' ScriptOutput=> DispatchPacketJson ScriptError=> ScriptError
-        IF ScriptError <> $'''''' THEN
-            EXIT Code: 1 ErrorMessage: ScriptError
-        END
+        & $p $folder'''
+        CALL RunLocalScript
+        SET DispatchPacketJson TO PowershellOutput
+        SET LocalScriptText TO $''''''
+        SET PowershellOutput TO $''''''
         IF DispatchPacketJson = $'''''' THEN
             EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
         END
@@ -191,13 +205,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
                 SET ProgressText TO $'''Receiving response chunk %ReceiveIndex% / %ReceiveLastIndex% (zero-based)'''
                 SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
                 WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
-                Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+                SET PowershellOutput TO $''''''
+                SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\'''' ScriptOutput=> AppendJson ScriptError=> ScriptError
-                IF ScriptError <> $'''''' THEN
-                    EXIT Code: 1 ErrorMessage: ScriptError
-                END
+        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\''''
+                CALL RunLocalScript
+                SET AppendJson TO PowershellOutput
+                SET LocalScriptText TO $''''''
+                SET PowershellOutput TO $''''''
                 IF AppendJson = $'''''' THEN
                     EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
                 END
@@ -209,13 +225,15 @@ LOOP EngineCycle FROM 1 TO 1000000 STEP 1
         END
         SET ProgressText TO $'''Recording request receipt'''
         SET ControlJson TO $''''''
-        Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'889735eef1e841c4ccb2fcf99fbc409d23dec01ee753616c914120a37f2ce046\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+        SET PowershellOutput TO $''''''
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'889735eef1e841c4ccb2fcf99fbc409d23dec01ee753616c914120a37f2ce046\'){throw \'Missing or modified runtime file\'}; $folder=@\'
 %RunFolder%
 \'@
-        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%PendingNonce%\' \'%ResponseReady%\'''' ScriptOutput=> ControlJson ScriptError=> ScriptError
-        IF ScriptError <> $'''''' THEN
-            EXIT Code: 1 ErrorMessage: ScriptError
-        END
+        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%PendingNonce%\' \'%ResponseReady%\''''
+        CALL RunLocalScript
+        SET ControlJson TO PowershellOutput
+        SET LocalScriptText TO $''''''
+        SET PowershellOutput TO $''''''
         IF ControlJson = $'''''' THEN
             EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
         END
