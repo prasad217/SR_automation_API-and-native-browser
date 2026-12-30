@@ -1,0 +1,102 @@
+param([string]$padRunFolder,[string]$padEngineCycle)
+$ErrorActionPreference='Stop'
+try{
+$dir=$padRunFolder
+$dir=[IO.Path]::GetFullPath($dir)
+if(!(Test-Path -LiteralPath $dir -PathType Container)){throw 'Run directory missing.'}
+$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.4.5-api4.3'
+function Get-SRVerifiedFile([string]$Name,[string]$Expected){
+ $p=Join-Path $runtime $Name
+ if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw ('Missing runtime file: '+$Name)}
+ if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Expected){throw ('Runtime SHA-256 differs: '+$Name)}
+ return $p
+}
+. (Get-SRVerifiedFile 'windows.ps1' '0f2b5bc58fd7f88fd3d75b42906dda0852c0d04f8e4eeb7d4d2a9528be5718bc')
+function Read-Checkpoint {
+ $p=Join-Path $dir 'checkpoint.json'
+ $f=Get-Content -LiteralPath $p -Raw -Encoding UTF8|ConvertFrom-Json
+ if($f.version -ne '1.3.3' -or !$f.runId -or [IO.Path]::GetFullPath([string]$f.runDir) -ine $dir){throw 'Run checkpoint identity differs.'}
+ return $f
+}
+function Set-Progress([string]$Stage,[string]$Detail){
+ Write-SRAtomic (Join-Path $dir 'progress.json') (ConvertTo-Json -InputObject @{stage=$Stage;detail=$Detail;updatedAt=[DateTime]::UtcNow.ToString('o')} -Compress)
+}
+function PacketPath([string]$Id,[string]$Kind){
+ if($Id -cnotmatch '^[a-f0-9]{32}$' -or $Kind -notin @('frame','tick','response')){throw 'Invalid transfer identifier.'}
+ return (Join-Path $dir ('transport-'+$Kind+'-'+$Id+'.b64'))
+}
+
+$f=Read-Checkpoint
+$flag=Join-Path $dir 'transport-context-required.flag'
+$hydrate=([int]$padEngineCycle -eq 1) -or (Test-Path -LiteralPath $flag -PathType Leaf)
+Set-Progress 'PREPARE_FRAME' ('cycle '+[string]$padEngineCycle+'; phase '+$f.phase)
+$mem=[IO.MemoryStream]::new()
+$gz=[IO.Compression.GZipStream]::new($mem,[IO.Compression.CompressionMode]::Compress,$true)
+try{
+ $raw=$hydrate -and $f.phase -eq 'DISCOVER'
+ if($hydrate -and !$raw){$f=Expand-SRContext $f}
+ $prefix=[Text.Encoding]::UTF8.GetBytes(('['+(ConvertTo-Json -InputObject $f -Depth 100 -Compress)))
+ $gz.Write($prefix,0,$prefix.Length)
+ if($raw){
+  $ctx=[IO.File]::OpenRead($f.contextFile)
+  try{
+   $actual=(Get-FileHash -InputStream $ctx -Algorithm SHA256).Hash
+   if($actual -ne $f.contextHash){throw 'Immutable workbook hash differs.'}
+   $ctx.Position=0
+   $gz.WriteByte(44)
+   $ctx.CopyTo($gz)
+  }finally{$ctx.Dispose()}
+ }
+ $gz.WriteByte(93)
+}finally{$gz.Dispose()}
+$packet=[Convert]::ToBase64String($mem.ToArray());$mem.Dispose()
+$id=[Guid]::NewGuid().ToString('N')
+$source=[IO.File]::ReadAllText((Get-SRVerifiedFile 'LibraryLookupEngine.js' '7ac486b8d37b78f80fcfce4a2b966492e84f411c0a3422bbeb718cc8c399bac0'),[Text.Encoding]::UTF8)
+$marker="const frame=decode('__SR_FRAME_PACKET__');"
+if(!$source.Contains($marker)){throw 'Library adapter marker differs.'}
+$last=-1;$hash='';$inline=''
+if($packet.Length -le 65536){$inline=$packet}
+else{
+ [IO.File]::WriteAllText((PacketPath $id 'frame'),$packet,[Text.Encoding]::ASCII)
+ $hash=(Get-FileHash -LiteralPath (PacketPath $id 'frame') -Algorithm SHA256).Hash
+ $last=[int][Math]::Ceiling($packet.Length/65536.0)-1
+}
+$source=$source.Replace($marker,'const frame=inputFrame;').Replace('function ExecuteScript() {','function __SRPadTick(inputFrame) {')
+$meta=@'
+function __SRPadMeta(value,id){if(typeof value!=='string'||value.length<1||value.length>536870912||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('Invalid or oversized automation packet.');if(value.length<=12000){delete window.__SRPadOutput;return {id,length:value.length,lastIndex:-1,inlineB64:value};}window.__SRPadOutput={id,value};return {id,length:value.length,lastIndex:Math.ceil(value.length/12000)-1,inlineB64:''};}
+function startTransfer(id,parts,length,data){
+ const state=window.__srTransfer={id,result:{status:'WAIT'}};
+ (async()=>{
+  if(parts){
+   const p=window.__SRPadFrame;
+   if(!p||p.id!==id||p.parts.length!==parts||p.length!==length)throw Error('Incomplete frame upload');
+   data=p.parts;
+   delete window.__SRPadFrame;
+  }else data=[data];
+  const bytes=data.map(s=>{const b=atob(s),v=new Uint8Array(b.length);for(let i=0;i<b.length;i++)v[i]=b.charCodeAt(i);return v});
+  const input=new Blob(bytes).stream().pipeThrough(new DecompressionStream('gzip'));
+  const [frame,context]=JSON.parse(await new Response(input).text());
+  if(context){
+   if(context.runId!==frame.runId)throw Error('Workbook run identity differs');
+   Object.assign(context,frame);delete context.bridge;
+  }
+  const tick=__SRPadTick(context||frame);
+  const compressed=tick.length>12000;
+  let value=tick;
+  if(compressed){
+   const stream=new Blob([tick]).stream().pipeThrough(new CompressionStream('gzip'));
+   const raw=new Uint8Array(await new Response(stream).arrayBuffer()),chunks=[];
+   for(let i=0;i<raw.length;i+=24576)chunks.push(btoa(String.fromCharCode(...raw.subarray(i,i+24576))));
+   value=chunks.join('');
+  }
+  state.result={...__SRPadMeta(value,id),status:'READY',codec:compressed?'gzip':'plain'};
+ })().catch(e=>{state.result={status:'ERROR',message:String(e.message||e)}});
+ return 'STARTED';
+}
+
+'@
+$wrapper="return startTransfer('"+$id+"',"+($last+1)+","+$packet.Length+",'"+$inline+"');}"
+if($hydrate -and (Test-Path -LiteralPath $flag)){Remove-Item -LiteralPath $flag}
+Set-Progress 'FRAME_READY' ('cycle '+[string]$padEngineCycle+'; '+$packet.Length+' Base64 chars; '+($last+1)+' transfer chunks')
+@{status='READY';id=$id;lastIndex=$last;length=$packet.Length;hash=$hash;script=("function ExecuteScript() {`n"+$source+"`n"+$meta+"`n"+$wrapper)}|ConvertTo-Json -Depth 4 -Compress
+}catch{@{status='ERROR';message=$_.Exception.Message}|ConvertTo-Json -Compress}

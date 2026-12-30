@@ -1,0 +1,9 @@
+API4.3 | Single Main compatibility build
+Extract the ZIP. You can test paste before installing anything.
+1. Create a new classic PAD flow, Power Fx disabled. Leave only a blank Main.
+2. Open Copy.html locally. Select RunScript first. Copy raw file and paste once into the Main action canvas. Alternatively open MAIN_FULL_PAGE.txt in Notepad and copy all the text.
+3. Only if nothing appears, try the ScriptError option in an empty Main. It follows the action form in the original full-page GitHub file. Never combine versions.
+4. Check for unknown actions or missing variables before running. Do not run the old five pages alongside this flow.
+5. Before running, press Win+R, enter %LOCALAPPDATA% and open SR_Universal then Runtime. Create those folders if missing. Copy the included v1.4.5-api4.3 folder from SR_Universal/Runtime here. The result must contain %LOCALAPPDATA%\SR_Universal\Runtime\v1.4.5-api4.3\WorkbookReader_BootJson.ps1 and 13 other files. If that version folder already exists, compare files first and add only missing files if existing hashes match. Do not overwrite mismatches or modify any Runs, Locks or ConfigReviews folders. Get IT approval where required for local PowerShell scripts. Do not bypass policy.
+6. Use an authorized DEV environment with reviewed writes OFF and one worker. Keep credentials in the local UI. Resolve previous checkpoints with their original flow. Native PAD, Windows PowerShell 5.1 and live services have not been tested.
+Source comparison: SR_Complete_config commit c70fdc3, pad-universal/full-page/MAIN_FULL_PAGE.txt. This package retains API4.3's bounded browser transfers, authentication and review checks. It uses the same Main-only layout with a separate local runtime. It does not use the old 1.3.3 driver.

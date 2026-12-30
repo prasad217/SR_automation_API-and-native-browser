@@ -1,0 +1,253 @@
+SET BootJson TO $''''''
+Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\WorkbookReader_BootJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e6be4362c155dfaa6fbba7c7e134fa8fcf521cbca13742ceca84faabd919e8c3\'){throw \'Missing or modified runtime file\'}; & $p''' ScriptOutput=> BootJson ScriptError=> ScriptError
+IF ScriptError <> $'''''' THEN
+    EXIT Code: 1 ErrorMessage: ScriptError
+END
+IF BootJson = $'''''' THEN
+    EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
+END
+Variables.ConvertJsonToCustomObject Json: BootJson CustomObject=> Boot
+IF Boot['status'] = $'''ERROR''' THEN
+    EXIT Code: 1 ErrorMessage: Boot['message']
+END
+IF Boot['status'] <> $'''READY''' THEN
+    EXIT Code: 0
+END
+SET FrameB64 TO Boot['frameB64']
+SET RunFolder TO Boot['runDir']
+SET TargetURL TO Boot['targetUrl']
+IF Boot['apiOnly'] = True THEN
+    SET PlannerURL TO Boot['plannerUrl']
+    WebAutomation.LaunchChrome.AttachToChromeByUrl TabUrl: PlannerURL AttachTimeout: 30 BrowserInstance=> Browser
+ELSE
+    WebAutomation.LaunchChrome.AttachToChromeByUrl TabUrl: $'''smartrecruiters.com''' AttachTimeout: 30 BrowserInstance=> Browser
+    WebAutomation.GoToWebPage.GoToWebPage BrowserInstance: Browser Url: TargetURL WaitForPageToLoadTimeout: 60
+END
+SET Finished TO False
+LOOP EngineCycle FROM 1 TO 1000000 STEP 1
+    SET ProgressText TO $'''Preparing library context for engine cycle %EngineCycle%'''
+    IF EngineCycle = 1 THEN
+        Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_BootSyncJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'2115a9879e8508d8759343d89492a986c3d4a1e19112c6ad2615948bc72677a4\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%FrameB64%\'''' ScriptOutput=> BootSyncJson ScriptError=> ScriptError
+        IF ScriptError <> $'''''' THEN
+            EXIT Code: 1 ErrorMessage: ScriptError
+        END
+        IF BootSyncJson = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: BootSyncJson CustomObject=> BootSync
+        IF BootSync['status'] = $'''ERROR''' THEN
+            EXIT Code: 1 ErrorMessage: BootSync['message']
+        END
+    END
+    SET LibraryPacketJson TO $''''''
+    Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'1d05e541be6bb8e0d2f465b5160267f6398f8d75f4b6589cad61831e1d068c19\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%EngineCycle%\'''' ScriptOutput=> LibraryPacketJson ScriptError=> ScriptError
+    IF ScriptError <> $'''''' THEN
+        EXIT Code: 1 ErrorMessage: ScriptError
+    END
+    IF LibraryPacketJson = $'''''' THEN
+        EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+    END
+    Variables.ConvertJsonToCustomObject Json: LibraryPacketJson CustomObject=> LibraryPacket
+    IF LibraryPacket['status'] = $'''ERROR''' THEN
+        EXIT Code: 1 ErrorMessage: LibraryPacket['message']
+    END
+    SET LibraryTransferId TO LibraryPacket['id']
+    SET LibraryLength TO LibraryPacket['length']
+    SET LibraryHash TO LibraryPacket['hash']
+    SET UploadLastIndex TO LibraryPacket['lastIndex']
+    SET LibraryScript TO LibraryPacket['script']
+    IF UploadLastIndex >= 0 THEN
+        LOOP UploadIndex FROM 0 TO UploadLastIndex STEP 1
+            SET ProgressText TO $'''Uploading workbook context chunk %UploadIndex% / %UploadLastIndex% (zero-based)'''
+            Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_UploadJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\'''' ScriptOutput=> UploadJson ScriptError=> ScriptError
+            IF ScriptError <> $'''''' THEN
+                EXIT Code: 1 ErrorMessage: ScriptError
+            END
+            IF UploadJson = $'''''' THEN
+                EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+            END
+            Variables.ConvertJsonToCustomObject Json: UploadJson CustomObject=> UploadChunk
+            IF UploadChunk['status'] = $'''ERROR''' THEN
+                EXIT Code: 1 ErrorMessage: UploadChunk['message']
+            END
+            SET UploadScript TO UploadChunk['script']
+            WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: UploadScript Result=> UploadAck
+            IF UploadAck <> $'''OK''' THEN
+                EXIT Code: 1 ErrorMessage: $'''Browser rejected the context chunk. Stop and resume the saved checkpoint.'''
+            END
+        END
+    END
+    SET ProgressText TO $'''Running library analysis (cycle %EngineCycle%)'''
+    WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: LibraryScript Result=> TransferStart
+    SET TransferPoll TO $'''function ExecuteScript(){const s=window.__srTransfer;return JSON.stringify(s&&s.id===\'%LibraryTransferId%\'?s.result:{status:\'ERROR\',message:\'Browser page changed during analysis.\'});}'''
+    LOOP TransferIndex FROM 1 TO 600 STEP 1
+        WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: TransferPoll Result=> TickInfoJson
+        Variables.ConvertJsonToCustomObject Json: TickInfoJson CustomObject=> TickInfo
+        IF TickInfo['status'] = $'''READY''' THEN
+            EXIT LOOP
+        END
+        IF TickInfo['status'] = $'''ERROR''' THEN
+            EXIT Code: 1 ErrorMessage: TickInfo['message']
+        END
+        WAIT 0.2
+    END
+    IF TickInfo['status'] <> $'''READY''' THEN
+        EXIT Code: 1 ErrorMessage: $'''Browser analysis timed out. Check progress.json and resume the checkpoint.'''
+    END
+    SET TickCodec TO TickInfo['codec']
+    SET ReceiveId TO TickInfo['id']
+    SET ReceiveLength TO TickInfo['length']
+    SET ReceiveLastIndex TO TickInfo['lastIndex']
+    SET ReceiveInline TO TickInfo['inlineB64']
+    SET ReceiveKind TO $'''tick'''
+    IF ReceiveLastIndex >= 0 THEN
+        LOOP ReceiveIndex FROM 0 TO ReceiveLastIndex STEP 1
+            SET ProgressText TO $'''Receiving tick chunk %ReceiveIndex% / %ReceiveLastIndex% (zero-based)'''
+            SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
+            WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
+            Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\'''' ScriptOutput=> AppendJson ScriptError=> ScriptError
+            IF ScriptError <> $'''''' THEN
+                EXIT Code: 1 ErrorMessage: ScriptError
+            END
+            IF AppendJson = $'''''' THEN
+                EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+            END
+            Variables.ConvertJsonToCustomObject Json: AppendJson CustomObject=> AppendStatus
+            IF AppendStatus['status'] = $'''ERROR''' THEN
+                EXIT Code: 1 ErrorMessage: AppendStatus['message']
+            END
+        END
+    END
+    SET ProgressText TO $'''Processing analysis result (cycle %EngineCycle%)'''
+    SET ControlJson TO $''''''
+    Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'3e407e094fa7d93def816340bef638e321bc65c1a9d85ab5c8d08650c27f7131\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%EngineCycle%\' \'%TickCodec%\' \'%LibraryTransferId%\'''' ScriptOutput=> ControlJson ScriptError=> ScriptError
+    IF ScriptError <> $'''''' THEN
+        EXIT Code: 1 ErrorMessage: ScriptError
+    END
+    IF ControlJson = $'''''' THEN
+        EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+    END
+    Variables.ConvertJsonToCustomObject Json: ControlJson CustomObject=> Control
+    IF Control['status'] = $'''ERROR''' THEN
+        EXIT Code: 1 ErrorMessage: Control['message']
+    END
+    SET ProgressText TO Control['status']
+    IF Control['status'] = $'''REQUEST''' THEN
+        SET ProgressText TO $'''Preparing next authorized request'''
+        SET DispatchPacketJson TO $''''''
+        Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_DispatchPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8214769b160ca38fe190e8b28ce8a27e5573bfffdfd3482ae44acfd6236c5811\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+        & $p $folder''' ScriptOutput=> DispatchPacketJson ScriptError=> ScriptError
+        IF ScriptError <> $'''''' THEN
+            EXIT Code: 1 ErrorMessage: ScriptError
+        END
+        IF DispatchPacketJson = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: DispatchPacketJson CustomObject=> DispatchPacket
+        IF DispatchPacket['status'] = $'''ERROR''' THEN
+            EXIT Code: 1 ErrorMessage: DispatchPacket['message']
+        END
+        SET PendingNonce TO DispatchPacket['nonce']
+        SET DispatchScript TO DispatchPacket['script']
+        SET ResponseReady TO False
+        LOOP PollIndex FROM 1 TO 160 STEP 1
+            SET ProgressText TO $'''Waiting for request response (poll %PollIndex% of 160)'''
+            WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: DispatchScript Result=> PollJson
+            Variables.ConvertJsonToCustomObject Json: PollJson CustomObject=> Poll
+            IF Poll['pending'] = False THEN
+                SET ResponseReady TO True
+                EXIT LOOP
+            END
+            WAIT 0.2
+        END
+        IF ResponseReady = False THEN
+            SET PollJson TO $'''{\"id\":\"00000000000000000000000000000000\",\"length\":1,\"lastIndex\":-1,\"inlineB64\":\"\"}'''
+            Variables.ConvertJsonToCustomObject Json: PollJson CustomObject=> Poll
+        END
+        SET ReceiveId TO Poll['id']
+        SET ReceiveLength TO Poll['length']
+        SET ReceiveLastIndex TO Poll['lastIndex']
+        SET ReceiveInline TO Poll['inlineB64']
+        SET ReceiveKind TO $'''response'''
+        IF ReceiveLastIndex >= 0 THEN
+            LOOP ReceiveIndex FROM 0 TO ReceiveLastIndex STEP 1
+                SET ProgressText TO $'''Receiving response chunk %ReceiveIndex% / %ReceiveLastIndex% (zero-based)'''
+                SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
+                WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
+                Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\'''' ScriptOutput=> AppendJson ScriptError=> ScriptError
+                IF ScriptError <> $'''''' THEN
+                    EXIT Code: 1 ErrorMessage: ScriptError
+                END
+                IF AppendJson = $'''''' THEN
+                    EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+                END
+                Variables.ConvertJsonToCustomObject Json: AppendJson CustomObject=> AppendStatus
+                IF AppendStatus['status'] = $'''ERROR''' THEN
+                    EXIT Code: 1 ErrorMessage: AppendStatus['message']
+                END
+            END
+        END
+        SET ProgressText TO $'''Recording request receipt'''
+        SET ControlJson TO $''''''
+        Scripting.RunPowershellScript Script: $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'889735eef1e841c4ccb2fcf99fbc409d23dec01ee753616c914120a37f2ce046\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+%RunFolder%
+\'@
+        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%PendingNonce%\' \'%ResponseReady%\'''' ScriptOutput=> ControlJson ScriptError=> ScriptError
+        IF ScriptError <> $'''''' THEN
+            EXIT Code: 1 ErrorMessage: ScriptError
+        END
+        IF ControlJson = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: ControlJson CustomObject=> Control
+        IF Control['status'] = $'''ERROR''' THEN
+            EXIT Code: 1 ErrorMessage: Control['message']
+        END
+        SET FrameB64 TO Control['frameB64']
+    ELSE
+        IF Control['status'] = $'''CONTINUE''' THEN
+            SET FrameB64 TO Control['frameB64']
+        ELSE
+            SET Finished TO True
+            EXIT LOOP
+        END
+    END
+END
+IF Finished = False THEN
+    EXIT Code: 1 ErrorMessage: $'''Processing safety boundary reached. Resume the saved checkpoint; no write should be retried manually.'''
+END
+SET StatusText TO Control['status']
+Display.ShowMessageDialog.ShowMessage Title: $'''SmartRecruiters execution result''' Message: $'''Result: %StatusText%
+Reports and checkpoint: %RunFolder%
+If execution was halted, inspect errors.json and resume the checkpoint. Do not retry Save manually.''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: True ButtonPressed=> ButtonPressed
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}

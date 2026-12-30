@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Config Automation Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#111214;--panel:#1c1d20;--edge:#35373c;--yellow:#ffcf22;--muted:#a4a7af;--text:#f3f4f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.5}header{display:flex;align-items:center;justify-content:space-between;padding:20px 5vw;border-bottom:1px solid var(--edge);background:#17181a}.logo{font-size:21px;font-weight:800;letter-spacing:-.5px}.logo:before{content:"";display:inline-block;background:var(--yellow);width:12px;height:26px;vertical-align:middle;margin-right:12px;transform:skew(-12deg)}.hint{color:var(--muted);font-size:13px}main{max-width:1100px;margin:36px auto;padding:0 24px 32px}h1{font-size:32px;line-height:1.15;margin:0 0 8px}.intro{color:var(--muted);margin:0 0 24px}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px}.section{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:20px;margin-bottom:16px}h2{font-size:17px;margin:0 0 13px}.section p{font-size:13px;color:var(--muted)}label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}input,select,button{font:inherit}input:not([type=checkbox]):not([type=radio]),select{display:block;width:100%;padding:11px 12px;background:#131416;border:1px solid #45474c;border-radius:6px;color:white}input[type=file]{padding:14px!important;border:1px dashed #6a6b70!important}input:focus,select:focus,button:focus-visible{outline:2px solid var(--yellow);outline-offset:1px}input[type=checkbox],input[type=radio]{accent-color:var(--yellow);width:16px;height:16px;flex:none}.modules{display:grid;grid-template-columns:1fr 1fr;gap:9px}.item{display:flex;align-items:flex-start;gap:10px;background:#17181b;border:1px solid var(--edge);border-radius:6px;padding:12px;margin:0;cursor:pointer}.item:has(input:checked){border-color:var(--yellow)}.item span{display:block}.type{font-size:11px;letter-spacing:.5px;font-weight:700;color:#a6a9b0;margin-top:5px}.api{color:var(--yellow)}.mode{display:flex;gap:8px}.mode label{flex:1;padding:12px;border:1px solid var(--edge);border-radius:6px;background:#151618;margin:0;display:flex;gap:7px;align-items:center}.mode label:has(input:checked){border-color:var(--yellow)}.row{display:flex;gap:10px;align-items:center}.row input{flex:none}.confirm{display:flex;align-items:flex-start;gap:10px;font-weight:400}.buttons{display:flex;gap:9px;justify-content:flex-end;margin-top:14px}button{border:0;border-radius:6px;padding:12px 17px;font-weight:700;cursor:pointer;background:#36383c;color:#fff}.primary{background:var(--yellow);color:#171717}button:disabled{opacity:.45;cursor:not-allowed}.status{min-height:48px;padding:12px;margin-top:12px;background:#141517;border-left:3px solid var(--yellow);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.connected{color:#9fe2a3}.err{border-left-color:#fa8e7f}.foot{font-size:12px;color:var(--muted);margin:5px 0}details{margin-top:12px}summary{cursor:pointer;color:var(--muted);font-size:13px}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}.modules{grid-template-columns:1fr}header{padding:16px}main{padding:0 15px}}
+</style></head><body><header><div class="logo">Config Automation Studio</div><span class="hint">LOCAL PAD WORKSPACE</span></header>
+<main><h1>Configuration run</h1><p class="intro">Choose a workbook, configuration modules and execution mode. Review the plan before any write.</p>
+<div class="layout"><div>
+<section class="section"><h2>Implementation workbook</h2><label for="workbook">Workbook (.xlsx or .xlsm)</label><input id="workbook" type="file" accept=".xlsx,.xlsm"><p>Only selected module sheets and necessary supporting data are processed. Macros are not executed.</p>
+<details><summary>Resume an interrupted run</summary><label for="resume">Existing run ID</label><input id="resume" placeholder="YYYYMMDD_HHMMSS_XXXXXXXX" autocomplete="off"><label class="confirm"><input id="stopped" type="checkbox">I stopped the previous execution and understand an uncertain save must be reconciled.</label></details></section>
+<section class="section"><h2>Configuration modules</h2><div class="modules" id="modules">
+<label class="item"><input type="checkbox" value="access_groups"><span>Access Groups<small class="type api">PUBLIC API · CREATE / UPDATE</small></span></label>
+<label class="item"><input type="checkbox" value="screening_questions"><span>Screening Questions<small class="type">BROWSER · CREATE / UPDATE</small></span></label>
+<label class="item"><input type="checkbox" value="job_specific_questions"><span>Job-Specific Questions<small class="type">BROWSER · CREATE / UPDATE</small></span></label>
+<label class="item"><input type="checkbox" value="question_sets"><span>Screening Question Sets<small class="type">BROWSER · CREATE / UPDATE</small></span></label>
+<label class="item"><input type="checkbox" value="communication_templates"><span>Communication Templates<small class="type">BROWSER · RESTRICTED CREATE</small></span></label>
+<label class="item"><input type="checkbox" value="application_fields"><span>Application Fields</span></label>
+<label class="item"><input type="checkbox" value="job_specific_sets"><span>Job-Specific Sets</span></label>
+<label class="item"><input type="checkbox" value="offer_templates"><span>Offer Templates</span></label>
+</div></section>
+<section class="section"><h2>Operation</h2><div class="mode"><label><input type="radio" name="mode" value="Analyze" checked>Analyze</label><label><input type="radio" name="mode" value="Create">Create</label><label><input type="radio" name="mode" value="Update">Update</label></div><p>Analyze is read-only. Create never updates an existing record. Update never silently creates a missing Access Group.</p></section>
+</div><div>
+<button id="openApi" type="button">Connect API / view inventory</button><section class="section" id="apiPanel" hidden><h2>API authentication</h2><label for="auth">Credential type</label><select id="auth"><option value="oauth">OAuth client credentials</option><option value="key">API key (testing)</option></select>
+<div id="oauth"><label for="clientId">Client ID</label><input id="clientId" autocomplete="off" spellcheck="false"><label for="secret">Client secret</label><input id="secret" type="password" autocomplete="new-password"></div>
+<div id="keyPanel" hidden><label for="apiKey">API key</label><input id="apiKey" type="password" autocomplete="new-password"></div>
+<p>Use an authorized credential with company and configuration read access. Create/update also requires configuration manage permission and the appropriate role. A successful read test is not proof of write permission.</p>
+<button id="connect" type="button">Test connection</button>
+<div id="company" class="status">Not connected.</div>
+<details><summary>Configuration inventory · Read only</summary>
+<select id="kind" aria-label="Inventory"><option value="departments">Departments</option><option value="fields">Job fields</option><option value="processes">Hiring processes</option><option value="values">Job field values</option></select><label for="parentField">Parent field ID or exact name for values</label><input id="parentField">
+<button id="inspect" type="button" disabled>Load inventory</button>
+<input id="filter" placeholder="Filter by name or ID" aria-label="Filter inventory">
+<div id="count" role="status"></div><pre id="records" style="max-height:16rem;overflow:auto;white-space:pre-wrap"></pre></details>
+<details id="editor"><summary>Review one configuration record</summary>
+<p>Uses the inventory selected above and the current operation. This runs separately from the workbook. Hiring processes allow Analyze only. Departments allow Analyze and Create.</p>
+<details><summary>Load a row from the selected workbook</summary>
+<label>Exact worksheet name<input id="sheetName"></label><button id="readSheet">Read this sheet</button>
+<select id="sourceRow" aria-label="Worksheet row"></select><p>Enter Excel column letters. Leave unused mappings blank.</p>
+<label>Existing ID / name column<input id="refCol"></label><label>New label column<input id="newLabelCol"></label><label>Parent field column<input id="parentFieldCol"></label>
+<button id="useRow">Use selected row</button></details><label for="ref">Existing ID or exact name</label><input id="ref">
+<label for="newLabel">New label for Create or Update</label><input id="newLabel">
+<label for="category">New field category</label><select id="category"><option value="job">Job</option><option value="organization">Organization</option></select>
+<label><input type="checkbox" id="visible">Visible on creation</label>
+<label><input type="checkbox" id="activate">Activate an existing job field in Update mode</label>
+<button id="previewConfig" type="button">Preview selected operation</button>
+<pre id="review" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+<label for="confirmCompany">Enter the company ID to authorize the displayed change</label><input id="confirmCompany" autocomplete="off">
+<button id="approveConfig" disabled>Approve and send once</button>
+<button id="reconcileConfig">Reconcile pending change</button>
+<a id="exportReview" hidden download="configuration-review.json">Download record report</a></details>
+<details id="bulkEditor"><summary>Bulk configuration workbook</summary>
+<p>Preview up to 1,000 rows from the selected Excel workbook. Supported: Departments, Job Fields, Job Field Values and hiring-process analysis. Access Groups retain their existing workbook flow.</p>
+<label for="bulkSheet">Worksheet name</label><input id="bulkSheet" value="API Bulk">
+<label for="bulkHeader">Header row number</label><input id="bulkHeader" type="number" min="1" max="1000" value="1">
+<p>Use columns Module, Operation, Reference, Label, Parent, Category, Visible. Enter Create, Update, Activate or Analyze as appropriate. New dependent fields are explicitly activated in the reviewed plan.</p>
+<label for="bulkWorkers">Independent requests per wave</label><select id="bulkWorkers"><option value="1">1 — sequential (default)</option><option value="2">2 — DEV evaluation</option><option value="3">3 — DEV evaluation</option></select>
+<label class="confirm"><input id="adaptive" type="checkbox">Adjust parallel requests to response time within the approved limit</label>
+<label class="confirm"><input id="bulkExecute" type="checkbox">Enable reviewed writes in an authorized DEV company (unchecked = read-only preview)</label>
+<div class="buttons"><button id="bulkPreview" type="button">Preview workbook batch</button><button id="bulkLoad" type="button">Load checkpoint</button></div>
+<div id="bulkStatus" role="status" class="status">No batch loaded.</div>
+<div id="runSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0"></div>
+<div id="pace" style="color:var(--muted)"></div>
+<div id="nextAction" role="status" style="color:var(--yellow);margin:8px 0"></div>
+<progress id="bulkProgress" value="0" max="1" style="width:100%"></progress>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input type="search" id="batchSearch" placeholder="Find row, name, ID or error" aria-label="Search batch" style="flex:1"><label><input type="checkbox" id="batchIssues"> Needs attention</label></div>
+<div id="batchMatch" role="status"></div>
+<pre id="bulkCounts" style="white-space:pre-wrap"></pre>
+<div style="max-height:21rem;overflow:auto;border:1px solid var(--edge);border-radius:6px"><table style="width:100%;font-size:.85rem;border-collapse:collapse;text-align:left"><thead><tr><th>Row</th><th>Resource / action</th><th>Identity / parent</th><th>Planned request</th><th>State</th></tr></thead><tbody id="bulkRows"></tbody></table></div>
+<label>Exact authenticated company ID<input id="bulkConfirm" autocomplete="off"></label>
+<label class="confirm"><input id="bulkStopped" type="checkbox">Prior execution is stopped; review any uncertain writes before resuming.</label>
+<div class="buttons"><button id="bulkApprove" type="button" disabled>Approve batch</button><button id="bulkResume" type="button" disabled>Authorize checkpoint</button><button id="bulkRun" type="button" disabled>Run / continue</button><button id="bulkPause" type="button" disabled>Pause after wave</button><button id="bulkReconcile" type="button" disabled>Reconcile (read only)</button><button id="bulkCancel" type="button" disabled>Cancel unsent rows</button></div>
+<a id="bulkExport" hidden download="bulk-configuration-report.json">Download batch report</a>
+</details>
+<label class="confirm"><input id="apiConfirm"  type="checkbox" disabled>I authorize this exact authenticated company and the selected operation.</label>
+</section>
+<section class="section" id="browserPanel" hidden><h2>Browser target</h2><label for="tenant">Exact tenant ID or visible DEV/test banner</label><input id="tenant" autocomplete="off" placeholder="Tenant ID / exact banner"><label class="confirm"><input id="browserConfirm" type="checkbox">I authorize the existing captured browser automation in this target.</label></section>
+<section class="section"><h2>Run summary</h2><div id="summary" class="hint">Select at least one module.</div><div id="status" class="status" role="status" aria-live="polite">Waiting for selection.</div><div class="buttons"><button id="cancel" type="button">Cancel</button><button class="primary" id="start" type="button" disabled>Prepare plan</button></div><p class="foot">Access Groups use direct API requests. Other eligible operations keep the existing PAD browser integration. No secrets are included in workbooks or reports.</p></section>
+</div></div></main>
+<script>
+'use strict';const $=x=>document.getElementById(x),csrf='__SR_CSRF__';let connected=null,busy=false,manualApi=false;const mods=()=>Array.from(document.querySelectorAll('#modules input:checked'),e=>e.value),mode=()=>document.querySelector('input[name=mode]:checked').value;const wantsApi=()=>mods().includes('access_groups')||!!$('resume').value.trim(),wantsBrowser=()=>mods().some(x=>x!=='access_groups')||!!$('resume').value.trim();
+function status(s,error=false){$('status').textContent=s;$('status').classList.toggle('err',error)}
+function refresh(){const m=mods();$('apiPanel').hidden=!wantsApi()&&!manualApi;$('browserPanel').hidden=!wantsBrowser();$('oauth').hidden=$('auth').value!=='oauth';$('keyPanel').hidden=$('auth').value!=='key';$('summary').textContent=(m.length?m.length+' selected • '+mode()+' • '+(m.includes('access_groups')?'Public API':'Browser'):'Select at least one module.')+($('resume').value.trim()?' • Resume mode':'');if(mode()!=='Analyze'&&m.some(x=>['offer_templates','application_fields','job_specific_sets'].includes(x)))$('summary').textContent+=' • Offers, application fields and job-specific sets can only be reviewed.';$('start').disabled=busy||(!$('resume').value.trim()&&(!m.length||!$('workbook').files.length))||(wantsApi()&&!$('resume').value.trim()&&(!connected||!$('apiConfirm').checked))||(wantsBrowser()&&!$('resume').value.trim()&&(!$('tenant').value.trim()||!$('browserConfirm').checked));$('connect').disabled=busy;$('previewConfig').disabled=busy||!connected;$('reconcileConfig').disabled=busy||!connected;$('cancel').disabled=busy;$('inspect').disabled=busy||!connected;$('kind').disabled=busy;$('auth').disabled=busy;if(typeof bulkControls==='function')bulkControls();}
+async function post(data){const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,csrf})});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.message||'Local request failed.');return j;}
+let imported=[];
+$('workbook').onchange=()=>{imported=[];$('sourceRow').textContent='';clearReview();};
+$('readSheet').onclick=async()=>{
+ if(busy)return;
+ clearReview();busy=true;refresh();imported=[];$('sourceRow').textContent='';
+ try{
+  const file=$('workbook').files[0];if(!file||file.size>25*1024*1024)throw Error('Select a workbook up to 25 MiB.');
+  const result=await post({action:'readSheet',sheet:$('sheetName').value.trim(),workbook:await fileData(file)});
+  imported=result.rows;
+  const fragment=document.createDocumentFragment();
+  for(const [i,row] of imported.entries()){
+   const option=document.createElement('option');option.value=i;
+   option.textContent=result.sheet+' • '+row.row+' | '+Object.entries(row.cells).map(([k,v])=>k+' '+v).join(' · ').slice(0,180);
+   fragment.appendChild(option);
+  }
+  $('sourceRow').appendChild(fragment);$('review').textContent=imported.length+' visible rows. Check mapped values before preview.';
+ }catch(e){$('review').textContent=e.message;}finally{busy=false;refresh();}
+};
+$('useRow').onclick=()=>{
+ clearReview();
+ const row=imported[$('sourceRow').value];if(!row)return;
+ const changes={};
+ for(const id of ['ref','newLabel','parentField']){
+  const col=$(id+'Col').value.trim().toUpperCase();
+  if(col&&!Object.hasOwn(row.cells,col)){$('review').textContent='Row '+row.row+', column '+col+' has no usable value. Check blank, merged, formula or struck cells.';return;}
+  changes[id]=col?row.cells[col]:'';
+ }
+ for(const [id,v] of Object.entries(changes))$(id).value=v;
+ resetInventory();$('review').textContent='Row '+row.row+' loaded. Verify the action, field category and visibility before preview.';
+};
+
+let ticket='',fingerprint='';
+function clearReview(){
+ ticket='';$('review').textContent='';$('confirmCompany').value='';
+ $('approveConfig').disabled=true;$('exportReview').hidden=true;
+}
+function recordRequest(){
+ return {apiCompany:connected?.id,kind:$('kind').value,mode:mode()==='Update'&&$('activate').checked?'Activate':mode(),reference:$('ref').value.trim(),parent:$('parentField').value.trim(),label:$('newLabel').value.trim(),category:$('category').value,visible:$('visible').checked};
+}
+function updateApproval(){
+ $('approveConfig').disabled=busy||!ticket||fingerprint!==JSON.stringify(recordRequest())||$('confirmCompany').value!==connected?.id;
+}
+async function configurationAction(action){
+ if(busy||!connected)return;
+ const row=recordRequest();
+ if(action==='approveConfig'&&(mode()==='Analyze'||$('approveConfig').disabled))return;
+ const previous=ticket,confirmedCompany=$('confirmCompany').value;clearReview();busy=true;refresh();$('review').textContent='Checking company and configuration…';
+ try{
+  const res=await post({action,...row,ticket:previous,confirm:confirmedCompany});
+  fingerprint=JSON.stringify(row);ticket=res.ticket||'';
+  const report=JSON.stringify(res.review,null,2);
+  $('review').textContent=report;$('exportReview').href='data:application/json;charset=utf-8,'+encodeURIComponent(report);$('exportReview').hidden=false;
+  if(action==='approveConfig'||action==='reconcileConfig')resetInventory();
+ }catch(e){$('review').textContent=e.message;}
+ finally{busy=false;refresh();updateApproval();}
+}
+for(const id of ['previewConfig','approveConfig','reconcileConfig'])$(id).onclick=()=>configurationAction(id);
+$('confirmCompany').oninput=updateApproval;
+$('openApi').onclick=()=>{$('apiPanel').hidden=false;manualApi=true;};
+$('parentField').oninput=()=>{resetInventory();clearReview();};
+document.addEventListener('change',e=>{if(e.target?.name==='mode'||['newLabel','ref','category','visible','activate','kind'].includes(e.target?.id))clearReview();});
+
+let rows=[];
+function resetInventory(){rows=[];$('records').textContent='';$('filter').value='';$('count').textContent='';}
+function showInventory(){
+ const q=$('filter').value.trim().toLowerCase();
+ const matches=rows.filter(x=>(x.label+' '+x.id).toLowerCase().includes(q));
+ $('count').textContent=matches.length+' of '+rows.length+' records';
+ $('records').textContent=matches.map(x=>x.label+'  ·  '+x.id).join('\n');
+}
+$('filter').oninput=showInventory;
+$('kind').onchange=resetInventory;
+$('inspect').onclick=async()=>{
+ if(busy||!connected)return;
+ busy=true;resetInventory();refresh();$('count').textContent='Loading…';
+ try{const result=await post({action:$('kind').value==='values'?'listValues':'inventory',...($('kind').value==='values'?{parent:$('parentField').value.trim()}:{}),kind:$('kind').value,apiCompany:connected.id});
+ rows=result.items;showInventory();}
+ catch(e){resetInventory();$('count').textContent=e.message;}
+ finally{busy=false;refresh();}
+};
+$('connect').onclick=async()=>{clearBulk();clearReview();resetInventory();busy=true;refresh();connected=null;$('apiConfirm').checked=false;$('apiConfirm').disabled=true;$('company').classList.remove('connected');$('company').textContent='Testing company identity...';try{const j=await post({action:'connect',authMode:$('auth').value,clientId:$('clientId').value,clientSecret:$('secret').value,apiKey:$('apiKey').value});connected=j.company;$('company').textContent=connected.name+' ('+connected.id+') • Company verified';$('company').classList.add('connected');$('apiConfirm').disabled=false;}catch(e){$('company').textContent=e.message;}finally{$('secret').value='';$('apiKey').value='';$('clientId').value='';busy=false;refresh();}};
+$('auth').onchange=()=>{clearBulk();clearReview();resetInventory();connected=null;$('company').textContent='Test the selected credential type.';$('company').classList.remove('connected');$('apiConfirm').checked=false;$('apiConfirm').disabled=true;refresh()};
+function fileData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('Unable to read workbook.'));reader.readAsDataURL(file);});}
+$('start').onclick=async()=>{busy=true;refresh();status('Validating selection and preparing the workbook...');try{const resume=$('resume').value.trim(),file=$('workbook').files[0];if(!resume&&(!file||file.size>25*1024*1024))throw Error('Choose a workbook no larger than 25 MiB.');await post({action:'start',modules:mods(),mode:mode(),resumeId:resume,stopped:$('stopped').checked,apiConfirm:$('apiConfirm').checked,apiCompany:connected?.id||'',browserConfirm:$('browserConfirm').checked,tenant:$('tenant').value.trim(),fileName:resume?'':file.name,workbook:resume?'':await fileData(file)});$('start').disabled=true;$('cancel').disabled=true;status('Plan preparation started. PAD will show the reviewed configuration plan, progress and results.');return}catch(e){status(e.message,true)}busy=false;refresh();};
+$('cancel').onclick=async()=>{try{await post({action:'cancel'});status('Selector closed. Completed writes and checkpoints remain.');$('start').disabled=true;$('cancel').disabled=true}catch(e){status(e.message,true)}};
+
+// Bulk panel never accepts HTTP methods/paths. Preview and the durable checkpoint
+// are produced exclusively by the local PowerShell service.
+let batch=null,batchTicket='',batchAuthorized=false,batchRunning=false,batchStop=false,batchReportUrl='';
+const rowById=new Map();
+function filterBulk(){
+ if(!batch)return;
+ const key=$('batchSearch').value.trim().toLowerCase(),issues=$('batchIssues').checked;
+ let visible=0;
+ for(const row of $('bulkRows').children){
+  row.hidden=(issues&&row.dataset.issue!=='yes')||!row.dataset.search.includes(key);
+  if(!row.hidden)visible++;
+ }
+ $('batchMatch').textContent=visible+' of '+batch.steps.length+' steps shown'+(key||issues?' • Clear filters to approve the entire plan.':'');
+ bulkControls();
+}
+$('batchSearch').oninput=filterBulk;$('batchIssues').onchange=filterBulk;
+function bulkControls(){
+ const same=!!connected&&$('bulkConfirm').value===connected.id;
+ const active=batch&&batch.status!=='PREVIEW';
+ $('bulkPreview').disabled=busy||batchRunning||!connected;
+ $('bulkLoad').disabled=busy||batchRunning||!connected;
+ $('bulkApprove').disabled=busy||batchRunning||!same||!batchTicket||!!$('batchSearch').value.trim()||$('batchIssues').checked||!$('bulkExecute').checked;
+ $('bulkResume').disabled=busy||batchRunning||!same||!active||!$('bulkStopped').checked||['COMPLETE','CANCELLED'].includes(batch?.status);
+ $('bulkRun').disabled=busy||batchRunning||!same||!batchAuthorized||batch?.status!=='APPROVED';
+ $('bulkPause').disabled=!batchRunning;
+ $('bulkReconcile').disabled=busy||batchRunning||!same||!batchAuthorized||batch?.status!=='HOLD';
+ $('bulkCancel').disabled=busy||batchRunning||!same||!batchAuthorized||!['APPROVED','STOPPED'].includes(batch?.status);
+}
+function clearBulk(){
+ $('pace').textContent='';$('runSummary').textContent='';$('nextAction').textContent='';rowById.clear();$('batchMatch').textContent='';$('batchSearch').value='';$('batchIssues').checked=false;batch=null;batchTicket='';batchAuthorized=false;batchStop=true;
+ $('bulkRows').textContent='';$('bulkCounts').textContent='';$('bulkProgress').value=0;$('bulkStatus').textContent='No batch loaded.';
+ $('bulkConfirm').value='';$('bulkExport').hidden=true;if(batchReportUrl){URL.revokeObjectURL(batchReportUrl);batchReportUrl='';}
+ bulkControls();
+}
+function nextPace(cap,limit,fast,elapsed){
+ if(elapsed>=8000)return [Math.max(1,limit-1),0];
+ fast=elapsed<3000?fast+1:0;
+ return fast>=4?[Math.min(cap,limit+1),0]:[limit,fast];
+}
+function summarizeRun(plan,c){
+ const totals=[['Verified',c.VERIFIED||0],['Reconciled',c.RECONCILED_STATE||0],['Pending',c.PENDING||0],['Needs attention',(c.UNCERTAIN||0)+(c.INVALID||0)+(c.REJECTED||0)+(c.BLOCKED||0)]];
+ const nodes=totals.map(([title,value])=>{
+  const card=document.createElement('div');card.style.cssText='padding:10px;background:#121315;border-radius:6px;color:#cfd0d3;font-size:12px';
+  const n=document.createElement('strong');n.style.cssText='display:block;font-size:22px;color:'+(title==='Needs attention'&&value?'#ffcf22':'white');
+  n.textContent=String(value);card.append(n,title);return card;
+ });
+ $('runSummary').replaceChildren(...nodes);
+ const issue=plan.steps.find(s=>s.state==='UNCERTAIN')||plan.steps.find(s=>['INVALID','BLOCKED','REJECTED'].includes(s.state));
+ const reason=issue?'Row '+issue.source.row+' · '+(issue.code||issue.state)+'. ':'';
+ $('nextAction').textContent=reason+(
+  plan.status==='HOLD'?'Check the saved state with Reconcile. Do not resend.':
+  plan.status==='STOPPED'?'Check the affected rows. Keep verified results and cancel unsent rows before replanning.':
+  c.INVALID?'Filter by Needs attention, correct the workbook and preview again.':
+  plan.status==='COMPLETE'?'Processing finished. Check skipped and read-only rows in the report.':
+  plan.status==='CANCELLED'?'Unsent work was cancelled. Previous writes remain in place.':'');
+}
+function renderBulk(plan,changed=null){
+ batch=plan;const steps=plan.steps||[],counts={};
+ for(const step of steps)counts[step.state]=(counts[step.state]||0)+1;
+ summarizeRun(plan,counts);
+ const remaining=(counts.PENDING||0)+(counts.UNCERTAIN||0);
+ $('bulkProgress').max=Math.max(1,steps.length);$('bulkProgress').value=steps.length-remaining;
+ $('bulkStatus').textContent=plan.status+' • '+plan.companyName+' ('+plan.company+') • '+plan.id;
+ $('bulkCounts').textContent=Object.entries(counts).map(([state,count])=>state+': '+count).join(' · ')+(plan.workbookWarnings?' · Hidden rows excluded: '+plan.workbookWarnings.hiddenRows+' · Struck cells excluded: '+plan.workbookWarnings.struckCells:'');
+ const fragment=document.createDocumentFragment();
+ if(!changed)rowById.clear();
+ for(const step of changed||steps){
+  const r=step.request||{},tr=document.createElement('tr');
+  for(const value of [step.generated?'Auto (row '+step.source.row+')':step.source.row,(r.kind||'Invalid')+' / '+(r.mode||''),[r.label||r.reference||step.review?.parent,r.parent].filter(Boolean).join(' · '),step.review?.path?[step.review.method,step.review.path,step.review.body?JSON.stringify(step.review.body):''].join(' '):(step.review?.action||''),step.state+(step.code?' / '+step.code:'')]){
+   const td=document.createElement('td');td.textContent=String(value??'');td.style.padding='5px';td.style.overflowWrap='anywhere';tr.appendChild(td);
+  }
+  tr.dataset.issue=['BLOCKED','UNCERTAIN','INVALID','REJECTED'].includes(step.state)?'yes':'no';
+  tr.dataset.search=(tr.textContent+' '+(step.receiptId||'')+' '+(step.review?.id||'')).toLowerCase();
+  if(changed)rowById.get(step.id).tr.replaceWith(tr);else fragment.appendChild(tr);
+  rowById.set(step.id,{tr,step});
+ }
+ if(!changed)$('bulkRows').replaceChildren(fragment);
+ filterBulk();
+ if(changed){$('bulkExport').hidden=true;return;}
+ const report=JSON.stringify(plan,null,2);
+ if(batchReportUrl)URL.revokeObjectURL(batchReportUrl);
+ batchReportUrl=URL.createObjectURL(new Blob([report],{type:'application/json'}));$('bulkExport').href=batchReportUrl;$('bulkExport').hidden=false;
+ bulkControls();
+}
+function invalidateBulkPreview(){if(batch?.status==='PREVIEW'){batchTicket='';$('bulkStatus').textContent='Preview inputs changed. Generate a new preview.';}bulkControls();}
+for(const id of ['bulkSheet','bulkHeader','bulkWorkers','bulkExecute','workbook'])$(id).addEventListener('change',invalidateBulkPreview);
+$('bulkConfirm').addEventListener('input',bulkControls);$('bulkStopped').addEventListener('change',bulkControls);
+async function bulkAction(action){
+ if(busy||!connected||batchRunning||$(action)?.disabled)return;
+ busy=true;refresh();bulkControls();
+ try{
+  const payload={action,apiCompany:connected.id,confirm:$('bulkConfirm').value,runId:batch?.id||'',stopped:$('bulkStopped').checked,ticket:batchTicket};
+  if(action==='bulkPreview'||action==='bulkLoad')$('pace').textContent='';
+  if(action==='bulkPreview'){
+   $('batchSearch').value='';$('batchIssues').checked=false;
+   batchTicket='';batchAuthorized=false;
+   const file=$('workbook').files[0];if(!file||file.size>25*1024*1024)throw Error('Select a workbook up to 25 MiB.');
+   Object.assign(payload,{sheet:$('bulkSheet').value.trim(),headerRow:Number($('bulkHeader').value),workers:Number($('bulkWorkers').value),execute:$('bulkExecute').checked,workbook:await fileData(file)});
+  }
+  if(action==='bulkLoad'){payload.action='bulkStatus';batchAuthorized=false;batchTicket='';}
+  const result=await post(payload);
+  batchTicket=result.ticket||'';
+  if(['bulkApprove','bulkResume'].includes(action))batchAuthorized=true;
+  renderBulk(result.plan);
+ }catch(e){batchTicket='';$('bulkStatus').textContent=e.message;}
+ finally{busy=false;refresh();bulkControls();}
+}
+for(const id of ['bulkPreview','bulkApprove','bulkLoad','bulkResume','bulkReconcile','bulkCancel'])$(id).onclick=()=>bulkAction(id);
+$('bulkRun').onclick=async()=>{
+ if($('bulkRun').disabled)return;
+ const cap=Math.max(1,Math.min(3,Number(batch.workers)||1)),adaptive=$('adaptive').checked;
+ let limit=adaptive?1:cap,fast=0,waves=0;
+ const started=Date.now();
+ $('adaptive').disabled=true;
+ batchRunning=true;batchStop=false;$('bulkExport').hidden=true;busy=true;refresh();bulkControls();
+ try{
+  while(!batchStop&&batch?.status==='APPROVED'){
+   const waveStart=Date.now(),used=limit;
+   const result=await post({action:'bulkStep',waveLimit:limit,compact:true,apiCompany:connected.id,runId:batch.id,confirm:$('bulkConfirm').value});
+   if(result.delta){
+    const d=result.delta;
+    if(d.id!==batch.id||!d.steps?.length||d.steps.some(s=>!rowById.has(s.id)))throw Error('Batch response mismatch.');
+    batch.updatedUtc=d.updatedUtc;
+    for(const step of d.steps)Object.assign(rowById.get(step.id).step,step);
+    renderBulk(batch,d.steps.map(s=>rowById.get(s.id).step));
+   }else renderBulk(result.plan);
+   const elapsed=Date.now()-waveStart;
+   if(adaptive)[limit,fast]=nextPace(cap,limit,fast,elapsed);
+   $('pace').textContent='Waves completed: '+(++waves)+' · Active run: '+((Date.now()-started)/1000).toFixed(1)+' s · Last wave: '+(elapsed/1000).toFixed(1)+' s · Request limit: '+used+' of '+cap;
+   // Yield between bounded waves so Pause can take effect; never interrupt an in-flight write.
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  if(batchStop&&batch?.status==='APPROVED'){renderBulk(batch);$('bulkStatus').textContent+=' • Paused between waves';}
+ }catch(e){$('bulkStatus').textContent=e.message+' Reload checkpoint and reconcile before continuing.';batchAuthorized=false;}
+ finally{$('adaptive').disabled=false;batchRunning=false;busy=false;refresh();bulkControls();}
+};
+$('bulkPause').onclick=()=>{batchStop=true;$('bulkStatus').textContent='Pause requested; waiting for current wave.';};
+
+document.addEventListener('change',refresh);document.addEventListener('input',refresh);refresh();bulkControls();
+</script></body></html>
