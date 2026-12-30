@@ -1,10 +1,10 @@
 SET ProgressText TO $'''Preparing library context for engine cycle %EngineCycle%'''
 IF EngineCycle = 1 THEN
     SET PowershellOutput TO $''''''
-    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_BootSyncJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'2115a9879e8508d8759343d89492a986c3d4a1e19112c6ad2615948bc72677a4\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_BootSyncJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'2115a9879e8508d8759343d89492a986c3d4a1e19112c6ad2615948bc72677a4\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%FrameB64%\''''
+    & $p $folder \'%FrameB64%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_BootSyncJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
     Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
     SET BootSyncJson TO PowershellOutput
     SET LocalScriptText TO $''''''
@@ -19,10 +19,10 @@ IF EngineCycle = 1 THEN
 END
 SET LibraryPacketJson TO $''''''
 SET PowershellOutput TO $''''''
-SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'1d05e541be6bb8e0d2f465b5160267f6398f8d75f4b6589cad61831e1d068c19\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'1d05e541be6bb8e0d2f465b5160267f6398f8d75f4b6589cad61831e1d068c19\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%EngineCycle%\''''
+    & $p $folder \'%EngineCycle%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_LibraryPacketJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
 Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
 SET LibraryPacketJson TO PowershellOutput
 SET LocalScriptText TO $''''''
@@ -43,10 +43,10 @@ IF UploadLastIndex >= 0 THEN
     LOOP UploadIndex FROM 0 TO UploadLastIndex STEP 1
         SET ProgressText TO $'''Uploading workbook context chunk %UploadIndex% / %UploadLastIndex% (zero-based)'''
         SET PowershellOutput TO $''''''
-        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_UploadJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_UploadJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\''''
+    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_UploadJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
         Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
         SET UploadJson TO PowershellOutput
         SET LocalScriptText TO $''''''

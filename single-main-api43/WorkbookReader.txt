@@ -1,12 +1,12 @@
 SET BootJson TO $''''''
 SET PowershellOutput TO $''''''
-SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\WorkbookReader_BootJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e6be4362c155dfaa6fbba7c7e134fa8fcf521cbca13742ceca84faabd919e8c3\'){throw \'Missing or modified runtime file\'}; & $p'''
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\WorkbookReader_BootJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e6be4362c155dfaa6fbba7c7e134fa8fcf521cbca13742ceca84faabd919e8c3\'){throw \'changed\'}; $stage=\'START\'; & $p; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File WorkbookReader_BootJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
 Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
 SET BootJson TO PowershellOutput
 SET LocalScriptText TO $''''''
 SET PowershellOutput TO $''''''
 IF BootJson = $'''''' THEN
-    EXIT Code: 1 ErrorMessage: $'''PowerShell did not return output. In a separate flow run the native Write-Output 12345 smoke test and check PowerShell action details. No configuration has been written by this startup.'''
+    EXIT Code: 1 ErrorMessage: $'''PAD_NO_OUTPUT - The PowerShell action returned no startup JSON. Check the action output variable and test Write-Output 12345 in a blank flow. Do not enable writes.'''
 END
 Variables.ConvertJsonToCustomObject Json: BootJson CustomObject=> Boot
 IF Boot['status'] = $'''ERROR''' THEN

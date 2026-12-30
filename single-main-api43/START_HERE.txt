@@ -13,7 +13,9 @@ Create four global subflows and paste the corresponding complete file into each 
 
 ## Before running
 Download and extract API43_Full_Pages.zip. The same 14 runtime files are used by all options. If already installed from the previous Single Main package and hashes match, keep them.
-Press Win+R, enter %LOCALAPPDATA% and open SR_Universal then Runtime. Create those folders if missing. Copy the included v1.4.5-api4.3 folder from SR_Universal/Runtime here. The result must contain %LOCALAPPDATA%\SR_Universal\Runtime\v1.4.5-api4.3\WorkbookReader_BootJson.ps1 and 13 other files. If that version folder already exists, compare files first and add only missing files if existing hashes match. Do not overwrite mismatches or modify any Runs, Locks or ConfigReviews folders. Get IT approval where required for local PowerShell scripts. Do not bypass policy.
+If allowed by IT, open Windows PowerShell in the extracted folder and run .\Install-Runtime.ps1 to copy only missing files and verify all 14 hashes. To check an existing installation without copying, run .\Install-Runtime.ps1 -CheckOnly. The installer does not execute any runtime file. Never change execution policy to run these scripts.
+
+Manual installation option. Press Win+R, enter %LOCALAPPDATA% and open SR_Universal then Runtime. Create those folders if missing. Copy the included v1.4.5-api4.3 folder from SR_Universal/Runtime here. The result must contain %LOCALAPPDATA%\SR_Universal\Runtime\v1.4.5-api4.3\WorkbookReader_BootJson.ps1 and 13 other files. If that version folder already exists, compare files first and add only missing files if existing hashes match. Do not overwrite mismatches or modify any Runs, Locks or ConfigReviews folders. Get IT approval where required for local PowerShell scripts. Do not bypass policy.
 
 Use an authorized DEV environment with reviewed writes OFF and one worker. Keep credentials in the local UI. Resolve previous checkpoints with their original flow. Native PAD, Windows PowerShell 5.1 and live services have not been tested.
 

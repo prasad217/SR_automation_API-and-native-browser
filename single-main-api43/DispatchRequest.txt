@@ -1,10 +1,10 @@
 SET ProgressText TO $'''Preparing next authorized request'''
 SET DispatchPacketJson TO $''''''
 SET PowershellOutput TO $''''''
-SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_DispatchPacketJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8214769b160ca38fe190e8b28ce8a27e5573bfffdfd3482ae44acfd6236c5811\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_DispatchPacketJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8214769b160ca38fe190e8b28ce8a27e5573bfffdfd3482ae44acfd6236c5811\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-        & $p $folder'''
+        & $p $folder; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File DispatchRequest_DispatchPacketJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
 Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
 SET DispatchPacketJson TO PowershellOutput
 SET LocalScriptText TO $''''''
@@ -44,10 +44,10 @@ IF ReceiveLastIndex >= 0 THEN
         SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
         WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
         SET PowershellOutput TO $''''''
-        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_AppendJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\''''
+        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File DispatchRequest_AppendJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
         Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
         SET AppendJson TO PowershellOutput
         SET LocalScriptText TO $''''''
@@ -64,10 +64,10 @@ END
 SET ProgressText TO $'''Recording request receipt'''
 SET ControlJson TO $''''''
 SET PowershellOutput TO $''''''
-SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'889735eef1e841c4ccb2fcf99fbc409d23dec01ee753616c914120a37f2ce046\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\DispatchRequest_ControlJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'889735eef1e841c4ccb2fcf99fbc409d23dec01ee753616c914120a37f2ce046\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%PendingNonce%\' \'%ResponseReady%\''''
+        & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%PendingNonce%\' \'%ResponseReady%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File DispatchRequest_ControlJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
 Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
 SET ControlJson TO PowershellOutput
 SET LocalScriptText TO $''''''

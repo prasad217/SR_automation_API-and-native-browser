@@ -9,10 +9,10 @@ IF ReceiveLastIndex >= 0 THEN
         SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
         WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
         SET PowershellOutput TO $''''''
-        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_AppendJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_AppendJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\''''
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveChunk%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File ReportEngine_AppendJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
         Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
         SET AppendJson TO PowershellOutput
         SET LocalScriptText TO $''''''
@@ -29,10 +29,10 @@ END
 SET ProgressText TO $'''Processing analysis result (cycle %EngineCycle%)'''
 SET ControlJson TO $''''''
 SET PowershellOutput TO $''''''
-SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_ControlJson.ps1\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'3e407e094fa7d93def816340bef638e321bc65c1a9d85ab5c8d08650c27f7131\'){throw \'Missing or modified runtime file\'}; $folder=@\'
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\ReportEngine_ControlJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'3e407e094fa7d93def816340bef638e321bc65c1a9d85ab5c8d08650c27f7131\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
-    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%EngineCycle%\' \'%TickCodec%\' \'%LibraryTransferId%\''''
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%EngineCycle%\' \'%TickCodec%\' \'%LibraryTransferId%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File ReportEngine_ControlJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
 Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
 SET ControlJson TO PowershellOutput
 SET LocalScriptText TO $''''''
