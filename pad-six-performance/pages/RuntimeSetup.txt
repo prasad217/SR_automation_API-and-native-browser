@@ -1,5 +1,5 @@
 IF SixMode = $'''CheckPages''' THEN
-    SET PageReceipt TO $'''Six44-759194c5a953-RuntimeSetup'''
+    SET PageReceipt TO $'''Six44-d6e28a3725f5-RuntimeSetup'''
 ELSE
     IF SixMode = $'''Inspect''' THEN
         SET PowershellOutput TO $''''''

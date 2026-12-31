@@ -8,9 +8,12 @@ def extract():
     bundle=bytearray()
     for page in ('WorkbookReader','LibraryLookupEngine','DispatchRequest','ReportEngine'):
         data=(root/'pages'/(page+'.txt')).read_text()
-        for index,part in re.findall(r"SET BundleOffset TO (\d+)\s+SET BundlePart TO \$'''([A-Za-z0-9+/=]+)'''",data):
-            assert int(index)==len(bundle)
-            bundle+=base64.b64decode(part,validate=True)
+        for line in data.splitlines():
+            if line.strip().startswith('SET BundleOffset TO '):
+                assert int(line.split()[-1])==len(bundle)
+            if line.strip().startswith('SET BundlePart TO '):
+                part=line.split(chr(39)*3)[1].removeprefix('%BundlePart%')
+                bundle+=base64.b64decode(part,validate=True)
     setup=(root/'pages'/'RuntimeSetup.txt').read_text()
     assert hashlib.sha256(bundle).hexdigest() in setup
     with zipfile.ZipFile(io.BytesIO(bundle)) as z:

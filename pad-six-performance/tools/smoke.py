@@ -35,7 +35,7 @@ class Trial:
             self.events.append(step)
             if step=='Inspect' and self.case=='cold':return dict(status='PREPARE',token='1'*32)
             if step=='Stage':
-                assert int(s['BundleOffset'])==5400*(self.events.count('Stage')-1)
+                assert int(s['BundleOffset'])==16200*(self.events.count('Stage')-1)
                 assert s['BundlePart'] in text
                 return dict(status='STAGED')
             return ready
@@ -147,7 +147,7 @@ if __name__=='__main__':
         out=t.run()
         e=Counter(t.events)
         assert e['boot']==1 and e['Inspect']==1
-        assert e['Stage']==(26 if case=='cold' else 0)
+        assert e['Stage']==(9 if case=='cold' else 0)
         assert e['Finish']==(1 if case=='cold' else 0)
         if case in ('cancel','empty','mismatch','timeout'):
             assert out.startswith('EXIT Code: '+('0' if case=='cancel' else '1')),(case,out)

@@ -1,3 +1,5 @@
+> Historical only. Use all six matching files in ../pages for the current build. This replacement targets eba63f5 only.
+
 # API 4.4 faster first launch (optional RuntimeSetup replacement)
 
 This replacement is for the existing six global subflows in ../pages only. Stop any flow that is still in runtime setup, then replace the entire RuntimeSetup subflow using GitHub Copy raw file. Keep Main, WorkbookReader, LibraryLookupEngine, DispatchRequest and ReportEngine unchanged. Start Main. No ZIP download or manual install is needed. Existing valid runtime files are reused; mismatched files are still rejected.

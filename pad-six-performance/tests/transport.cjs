@@ -11,8 +11,10 @@ async function test(mode){
  fs.cpSync(base,path.join(app,'SR_Universal/Runtime'),{recursive:true});
  const proc=require('child_process').spawn(process.env.PWSH||'pwsh',['-NoProfile','-NonInteractive','-File',path.join(__dirname,'bridge.ps1')],{env:{...process.env,LOCALAPPDATA:app},stdio:['pipe','pipe','inherit']});
  const iter=require('readline').createInterface({input:proc.stdout})[Symbol.asyncIterator]();
- let transfers=0;
+ const started=performance.now();
+ let transfers=0,calls=0,scriptBytes=0,payloadBytes=0,rxChunks=0,txChunks=0,dispatchPolls=0,plannerPolls=0,psCalls=0,planMs=null;
  async function call(action,...args){
+  psCalls++;
   proc.stdin.write(JSON.stringify({action,params:args.map(String)})+'\n');
   const line=await iter.next();
   assert(!line.done);
@@ -62,9 +64,12 @@ async function test(mode){
    performance,URL,crypto:crypto.webcrypto,TextDecoder,Uint8Array,unescape,encodeURIComponent,structuredClone,CompressionStream,DecompressionStream,Response,Blob,atob,btoa};
   if(mode==='fallback')delete env.structuredClone;
   env.window=env;
-  const ctx=vm.createContext(env),execute=s=>vm.runInContext(s+'\nExecuteScript()',ctx);
+  const ctx=vm.createContext(env),execute=s=>(calls++,scriptBytes+=Buffer.byteLength(s),vm.runInContext(s+'\nExecuteScript()',ctx));
   async function take(packet,kind){
    const value=packet.inlineB64||env.__SRPadOutput.value;
+   payloadBytes+=value.length;
+   rxChunks+=packet.lastIndex+1;
+   calls+=packet.lastIndex+1;
    assert.equal(value.length,packet.length);
    for(let i=0;i<=packet.lastIndex;i++){
     const sent=await call(kind==='tick'?'TickAppend':'Append',packet.id,kind,i,packet.length,value.slice(i*12000,(i+1)*12000));
@@ -77,14 +82,19 @@ async function test(mode){
    cycles++;
    const a=await call('Packet',cycle);
    assert.equal(a.status,'READY',a.message);
-   if(mode==='reload'&&cycle===3)delete env.__PADPlanner;
+   if(mode==='reload'&&cycle===3)vm.runInContext('window.__PADPlanner=undefined',ctx);
    if(mode==='reload'&&cycle===4)assert(a.recheck);
+   txChunks+=a.lastIndex+1;
    for(let i=0;i<=a.lastIndex;i++){
     const u=await call('Upload',a.id,i,a.length,a.hash);
     assert.equal(execute(u.script),'OK')
    }
    assert.equal(execute(a.script),'STARTED');
-   for(let i=0;i<300&&env.__srTransfer.result.status==='WAIT';i++)await sleep(6);
+   for(let i=0;i<300;i++){
+    plannerPolls++;calls++;
+    if(env.__srTransfer.result.status!=='WAIT')break;
+    await sleep(6);
+   }
    const info=env.__srTransfer.result;
    assert.equal(info.status,'READY',info.message);
    const value=info.inlineB64||env.__SRPadOutput.value;
@@ -93,6 +103,7 @@ async function test(mode){
    if(tick.kind==='APPROVAL'){
     assert.equal(tick.frame.plan.ops.length,4);
     assert(tick.frame.plan.ops.every(x=>x.status==='READY'),JSON.stringify(tick.frame.plan.ops.map(x=>x.code)));
+    planMs=Math.round(performance.now()-started);
     approved=true;const f=tick.frame;
     f.phase='EXECUTE';f.approvedFingerprint=f.plan.fingerprint;f.trace=[];
     await save(f);
@@ -109,6 +120,7 @@ async function test(mode){
    const poll=vm.runInContext(packet.script+';ExecuteScript',ctx);
    let meta;
    for(let i=0;i<160;i++){
+    dispatchPolls++;calls++;scriptBytes+=Buffer.byteLength(packet.script);
     meta=JSON.parse(poll());
     if(!meta.pending)break;
     await sleep(4)
@@ -157,7 +169,7 @@ async function test(mode){
     assert(srv.state.sets.every(s=>!s.active&&s.questions[0].name==='Q1'));
     assert.equal(reloaded,mode==='reload');
   }
-  console.log(mode,{cycles,groups,requests:receipts.length,writes,transfers,modeledPs:4+cycles*2+groups+transfers,cached:events.filter(e=>e.cached).length});
+  console.log(mode,{planMs,elapsedMs:Math.round(performance.now()-started),browserSteps:calls,scriptBytes,payloadBytes,rxChunks,txChunks,dispatchPolls,plannerPolls,bridgeCalls:psCalls,cycles,groups,requests:receipts.length,writes,transfers,modeledPs:4+cycles*2+groups+transfers,cached:events.filter(e=>e.cached).length});
  }finally{proc.stdin.end();fs.rmSync(app,{recursive:true,force:true})}
 }
 (async()=>{for(const m of process.argv.length>2?process.argv.slice(2):['success','changed','limit','lost','reload','auth','mismatch','duplicate','removed','name','org','422','fallback'])await test(m)})().catch(e=>{console.error(e);process.exitCode=1})

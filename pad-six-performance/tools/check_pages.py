@@ -87,7 +87,22 @@ def verify_pages(source):
             lines=actions(text)
             assert lines==actions(expected[name])
         result[name]=lines
-    original=actions(source)
+    raw=actions(source)
+    original=[]
+    # Check every byte against the pinned unbatched source.
+    skip=False
+    for a in raw:
+        if a.startswith('SET BundleOffset TO '):
+            i=int(a.split()[-1])//5400
+            if i%3==0:original.append(a)
+            continue
+        if a.startswith('SET BundlePart TO ') and next(literals(a))[2]:
+            original.append(a if i%3==0 else a.replace('TO $'+3*chr(39),'TO $'+3*chr(39)+'%BundlePart%'))
+            skip=i%3!=2 and i!=25
+            continue
+        if skip:
+            continue
+        original.append(a)
     restored=page_check(result)
     assert restored==original,'Changed original action sequence'
     print('PASS: six page layouts, full expansion equals all',len(original),'release logical lines')
@@ -131,11 +146,14 @@ def install(lines,tmp,ps):
     # Execute only the existing bootstrap in an isolated LOCALAPPDATA.
     # Each source literal is decoded using the project's Robin escape rules.
     scripts=[next(literals(a))[2] for a in lines if a.startswith('SET LocalScriptText TO ') and next(literals(a))[2]]
-    inspect,stage,finish=scripts[0],scripts[1],scripts[27]
-    assert len(set(scripts[1:27]))==1
+    stages=sum(a.startswith('SET BundleOffset TO ') for a in lines)
+    inspect,stage,finish=scripts[0],scripts[1],scripts[1+stages]
+    assert len(set(scripts[1:1+stages]))==1
     parts=[next(literals(a))[2] for a in lines if a.startswith('SET BundlePart TO ') and next(literals(a))[2]]
     offsets=[int(a.split()[-1]) for a in lines if a.startswith('SET BundleOffset TO ')]
-    assert len(offsets)==len(parts)==26
+    assert len(parts)==26 and stages in (9,26)
+    batch=3 if stages==9 else 1
+    parts=[''.join(parts[i:i+batch]).replace('%BundlePart%','') for i in range(0,26,batch)]
     payload=bytearray()
     for off,b in zip(offsets,parts):
         assert len(payload)==off
@@ -151,19 +169,28 @@ def install(lines,tmp,ps):
         stdout=subprocess.check_output([ps,'-NoProfile','-NonInteractive','-File',str(path)],
            env=dict(os.environ,LOCALAPPDATA=str(tmp)),cwd=tmp,text=True)
         return json.loads(stdout.strip())
+    import time
+    start=time.perf_counter()
     status=invoke(inspect)
     assert status['status']=='PREPARE',status
     token=status['token']
     def send(i):
         return invoke(stage,BundlePart=parts[i],BundleOffset=offsets[i],BundleToken=token)
+    before=time.perf_counter()
     assert send(1)['status']=='ERROR'
+    extra=time.perf_counter()-before
     for i in range(len(parts)):
         got=send(i)
         assert got['status']=='STAGED',got
-        if i==0:assert send(i)['status']=='ERROR'
+        if i==0:
+            before=time.perf_counter()
+            assert send(i)['status']=='ERROR'
+            extra+=time.perf_counter()-before
     finished=invoke(finish,BundleToken=token)
     assert finished['status']=='READY',finished
+    warm=time.perf_counter()
     assert invoke(inspect)['status']=='READY'
+    print('Cold setup %.2fs, warm inspect %.2fs'%(warm-start-extra,time.perf_counter()-warm))
     folder=tmp/'SR_Universal'/'Runtime'/'v1.4.6-api4.4'
     assert {p.name:p.read_bytes() for p in folder.iterdir()}==files
     assert not (tmp/'SR_Universal'/'InstallStage'/token).exists()
@@ -175,7 +202,8 @@ def install(lines,tmp,ps):
 
 if __name__=='__main__':
     if not __debug__:raise SystemExit('Run without -O')
-    flow=verify_pages(readbase(sys.argv[1] if len(sys.argv)>1 else BASE))
+    compare=sys.argv[1:]==['--before']
+    flow=actions(readbase(BASE)) if compare else verify_pages(readbase(sys.argv[1] if len(sys.argv)>1 else BASE))
     ps=os.environ.get('PWSH','pwsh')
     with tempfile.TemporaryDirectory(prefix='pad six ') as d:
         install(flow,Path(d),ps)

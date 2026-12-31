@@ -2,7 +2,7 @@
 
 [Open the six full paste files](pages) · [Test results](VALIDATION.md) · [Previous six-page build](../pad-six)
 
-This is a development candidate. It retains workbook rules, the local credential form, public API operations, signed-in browser automation and independent verification. The performance work targets browser question sets. Native Windows PAD acceptance is pending.
+This is a development candidate. It retains workbook rules, the local credential form, public API operations, signed-in browser automation and independent verification. The performance work targets browser question sets. See [Windows results](WINDOWS.md). The nine-stage setup is included in these six pages. Do not mix in the older optional startup-fix page. End-to-end Designer acceptance is pending.
 
 ## Install from GitHub
 

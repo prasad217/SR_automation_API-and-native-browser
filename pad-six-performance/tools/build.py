@@ -74,7 +74,15 @@ def split_pages(source):
     for name,first,last,count in WORK:
         stage=[]
         for unused in range(count):
-            stage.extend([align(grab(51+idx*33,52+idx*33),-4),'CALL RuntimeSetup'])
+            # Base64 boundaries align because 5400 is a multiple of three.
+            # Global BundlePart can span two subflows. Cap the script at 3 parts.
+            offset,part=align(grab(51+idx*33,52+idx*33),-4).splitlines()
+            if idx%3==0:
+                stage.extend([offset,part])
+            else:
+                stage.append(part.replace("TO $"+3*chr(39),"TO $"+3*chr(39)+"%BundlePart%"))
+            if idx%3==2 or idx==25:
+                stage.append('CALL RuntimeSetup')
             idx+=1
         run=align(grab(first,last),-len(re.match(' *',lines[first-1])[0]))
         pages[name]=page(prepare(name,branch('Stage','\n'.join(stage),
