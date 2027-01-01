@@ -1,0 +1,99 @@
+SET ProgressText TO $'''Checking all five global subflows'''
+SET SixMode TO $'''CheckPages'''
+SET PageReceipt TO $''''''
+CALL RuntimeSetup
+IF PageReceipt <> $'''Six51-12f0b7b3e6bd-RuntimeSetup''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Check RuntimeSetup. Paste the complete matching page into the global subflow.'''
+END
+SET PageReceipt TO $''''''
+CALL WorkbookReader
+IF PageReceipt <> $'''Six51-12f0b7b3e6bd-WorkbookReader''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Check WorkbookReader. Paste the complete matching page into the global subflow.'''
+END
+SET PageReceipt TO $''''''
+CALL LibraryLookupEngine
+IF PageReceipt <> $'''Six51-12f0b7b3e6bd-LibraryLookupEngine''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Check LibraryLookupEngine. Paste the complete matching page into the global subflow.'''
+END
+SET PageReceipt TO $''''''
+CALL DispatchRequest
+IF PageReceipt <> $'''Six51-12f0b7b3e6bd-DispatchRequest''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Check DispatchRequest. Paste the complete matching page into the global subflow.'''
+END
+SET PageReceipt TO $''''''
+CALL ReportEngine
+IF PageReceipt <> $'''Six51-12f0b7b3e6bd-ReportEngine''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Check ReportEngine. Paste the complete matching page into the global subflow.'''
+END
+SET ProgressText TO $'''Checking embedded runtime files'''
+SET SixMode TO $'''Inspect'''
+CALL RuntimeSetup
+IF BundleState['status'] = $'''PREPARE''' THEN
+    SET BundleToken TO BundleState['token']
+    SET SixMode TO $'''Stage'''
+    SET ProgressText TO $'''Preparing embedded files from WorkbookReader'''
+    CALL WorkbookReader
+    SET ProgressText TO $'''Preparing embedded files from LibraryLookupEngine'''
+    CALL LibraryLookupEngine
+    SET ProgressText TO $'''Preparing embedded files from DispatchRequest'''
+    CALL DispatchRequest
+    SET ProgressText TO $'''Preparing embedded files from ReportEngine'''
+    CALL ReportEngine
+    SET SixMode TO $'''Finish'''
+    CALL RuntimeSetup
+END
+IF BundleState['status'] <> $'''READY''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Runtime is not ready.'''
+END
+SET SixMode TO $'''Run'''
+SET ProgressText TO $'''Opening the local workbook selector'''
+CALL WorkbookReader
+IF Boot['status'] <> $'''READY''' THEN
+    EXIT Code: 0
+END
+SET FrameB64 TO Boot['frameB64']
+SET RunFolder TO Boot['runDir']
+SET TargetURL TO Boot['targetUrl']
+SET PlannerURL TO Boot['plannerUrl']
+WebAutomation.LaunchChrome.AttachToChromeByUrl TabUrl: PlannerURL AttachTimeout: 30 BrowserInstance=> Browser
+SET PlannerProbe TO $'''function ExecuteScript(){return location.hostname===\"127.0.0.1\" && document.getElementById(\"modules\") && location.href===\"%PlannerURL%\" ? \"READY\" : \"WRONG_TAB\";}'''
+WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: PlannerProbe Result=> PlannerResult
+IF PlannerResult <> $'''READY''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Check the local selector tab and Chrome extension. Workbook processing has not started.'''
+END
+IF Boot['apiOnly'] = False THEN
+    WebAutomation.GoToWebPage.GoToWebPage BrowserInstance: Browser Url: TargetURL WaitForPageToLoadTimeout: 60
+END
+SET Finished TO False
+LOOP EngineCycle FROM 1 TO 1000000 STEP 1
+    CALL LibraryLookupEngine
+    CALL ReportEngine
+    IF Control['status'] = $'''REQUEST''' THEN
+        CALL DispatchRequest
+    ELSE
+        IF Control['status'] = $'''CONTINUE''' THEN
+            SET FrameB64 TO Control['frameB64']
+        ELSE
+            SET Finished TO True
+            EXIT LOOP
+        END
+    END
+END
+IF Finished = False THEN
+    EXIT Code: 1 ErrorMessage: $'''Processing safety boundary reached. Resume the saved checkpoint; no write should be retried manually.'''
+END
+SET StatusText TO Control['status']
+Display.ShowMessageDialog.ShowMessage Title: $'''SmartRecruiters execution result''' Message: $'''Result: %StatusText%
+Reports and checkpoint: %RunFolder%
+If execution was halted, inspect errors.json and resume the checkpoint. Do not retry Save manually.''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: True ButtonPressed=> ButtonPressed
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}

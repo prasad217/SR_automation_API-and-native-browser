@@ -1,0 +1,840 @@
+[
+  {
+    "which": "api51",
+    "scenario": "update",
+    "requests": 16,
+    "writes": 2,
+    "cold": 1,
+    "groups": 5,
+    "inputChars": 11628,
+    "outputChars": 95624,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 12,
+    "dispatchCalls": 4,
+    "batchedReads": 12,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 2,
+      "ASSIGNMENT_ID_MISMATCH": 4
+    },
+    "result": {
+      "UPDATED_VERIFIED": 2,
+      "ASSIGNMENT_ID_MISMATCH": 4
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 1,
+      "set-detail:00000000-0000-4000-8000-000000002005": 1,
+      "set-detail:00000000-0000-4000-8000-000000002007": 1,
+      "set-detail:00000000-0000-4000-8000-000000002009": 1,
+      "set-detail:00000000-0000-4000-8000-000000002011": 1,
+      "fresh-baseline": 2,
+      "write-question-ui": 2,
+      "verify-question-lookup": 2,
+      "verify-question": 2
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "updateRecheck",
+    "requests": 52,
+    "writes": 6,
+    "cold": 2,
+    "groups": 14,
+    "inputChars": 42560,
+    "outputChars": 246476,
+    "uploadChunks": 0,
+    "downloadChunks": 9,
+    "engineCycles": 24,
+    "dispatchCalls": 8,
+    "batchedReads": 44,
+    "compressedReceipts": 0,
+    "firstRunWrites": 2,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6,
+      "ASSIGNMENT_ID_MISMATCH": 4,
+      "EXISTING_VERIFIED": 2
+    },
+    "result": {
+      "UPDATED_VERIFIED": 6,
+      "ASSIGNMENT_ID_MISMATCH": 4,
+      "EXISTING_VERIFIED": 2
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 2,
+      "set-inventory": 2,
+      "organization-fields": 2,
+      "org-values:country:0": 6,
+      "set-detail:00000000-0000-4000-8000-000000002005": 2,
+      "set-detail:00000000-0000-4000-8000-000000002007": 2,
+      "set-detail:00000000-0000-4000-8000-000000002009": 2,
+      "set-detail:00000000-0000-4000-8000-000000002011": 2,
+      "fresh-baseline": 6,
+      "write-question-ui": 2,
+      "verify-question-lookup": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "updateSets",
+    "requests": 36,
+    "writes": 4,
+    "cold": 1,
+    "groups": 9,
+    "inputChars": 30852,
+    "outputChars": 150612,
+    "uploadChunks": 0,
+    "downloadChunks": 5,
+    "engineCycles": 12,
+    "dispatchCalls": 4,
+    "batchedReads": 32,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "EXISTING_VERIFIED": 2,
+      "READY": 4
+    },
+    "result": {
+      "EXISTING_VERIFIED": 2,
+      "UPDATED_VERIFIED": 4
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "set-detail:00000000-0000-4000-8000-000000002005": 1,
+      "set-detail:00000000-0000-4000-8000-000000002007": 1,
+      "set-detail:00000000-0000-4000-8000-000000002009": 1,
+      "set-detail:00000000-0000-4000-8000-000000002011": 1,
+      "fresh-baseline": 4,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "decline",
+    "requests": 4,
+    "writes": 0,
+    "cold": 1,
+    "groups": 1,
+    "inputChars": 2328,
+    "outputChars": 39608,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 1,
+    "dispatchCalls": 0,
+    "batchedReads": 4,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {},
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 1
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "updateMissing",
+    "requests": 4,
+    "writes": 0,
+    "cold": 1,
+    "groups": 1,
+    "inputChars": 2328,
+    "outputChars": 39604,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 1,
+    "dispatchCalls": 0,
+    "batchedReads": 4,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "UPDATE_TARGET_MISSING": 6
+    },
+    "result": {},
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 1
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "normal",
+    "requests": 34,
+    "writes": 6,
+    "cold": 1,
+    "groups": 11,
+    "inputChars": 30148,
+    "outputChars": 139348,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 16,
+    "dispatchCalls": 8,
+    "batchedReads": 26,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 6
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "fourSets",
+    "requests": 28,
+    "writes": 4,
+    "cold": 1,
+    "groups": 9,
+    "inputChars": 25812,
+    "outputChars": 126500,
+    "uploadChunks": 0,
+    "downloadChunks": 3,
+    "engineCycles": 10,
+    "dispatchCalls": 4,
+    "batchedReads": 24,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 4
+    },
+    "result": {
+      "CREATED_VERIFIED": 4
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "missingUI",
+    "requests": 0,
+    "writes": 0,
+    "cold": 1,
+    "groups": 0,
+    "inputChars": 2312,
+    "outputChars": 9720,
+    "uploadChunks": 0,
+    "downloadChunks": 0,
+    "engineCycles": 1,
+    "dispatchCalls": 0,
+    "batchedReads": 0,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "PREFLIGHT_HELD": 4,
+      "CATEGORY_REVIEW": 2
+    },
+    "result": {},
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {}
+  },
+  {
+    "which": "api51",
+    "scenario": "unresolved",
+    "requests": 28,
+    "writes": 5,
+    "cold": 2,
+    "groups": 9,
+    "inputChars": 63248,
+    "outputChars": 172160,
+    "uploadChunks": 0,
+    "downloadChunks": 9,
+    "engineCycles": 16,
+    "dispatchCalls": 7,
+    "batchedReads": 21,
+    "compressedReceipts": 0,
+    "prompts": 1,
+    "choiceCount": 1,
+    "plan": {
+      "READY": 5,
+      "INCOMPLETE_QUESTION_SET": 1
+    },
+    "result": {
+      "CREATED_VERIFIED": 5,
+      "INCOMPLETE_QUESTION_SET": 1
+    },
+    "sets": [
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 4,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 3,
+      "fresh-set-constraints": 3,
+      "pre-set-question-dependencies": 3,
+      "write-set": 3,
+      "verify-set-inactive": 3
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "holdSet",
+    "requests": 28,
+    "writes": 5,
+    "cold": 2,
+    "groups": 9,
+    "inputChars": 63260,
+    "outputChars": 172020,
+    "uploadChunks": 0,
+    "downloadChunks": 9,
+    "engineCycles": 16,
+    "dispatchCalls": 7,
+    "batchedReads": 21,
+    "compressedReceipts": 0,
+    "prompts": 1,
+    "choiceCount": 1,
+    "plan": {
+      "READY": 5,
+      "USER_SKIPPED": 1
+    },
+    "result": {
+      "CREATED_VERIFIED": 5,
+      "USER_SKIPPED": 1
+    },
+    "sets": [
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 4,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 3,
+      "fresh-set-constraints": 3,
+      "pre-set-question-dependencies": 3,
+      "write-set": 3,
+      "verify-set-inactive": 3
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "reload",
+    "requests": 34,
+    "writes": 6,
+    "cold": 2,
+    "groups": 11,
+    "inputChars": 58868,
+    "outputChars": 140648,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 17,
+    "dispatchCalls": 8,
+    "batchedReads": 26,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 6
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "analyze",
+    "requests": 4,
+    "writes": 0,
+    "cold": 1,
+    "groups": 1,
+    "inputChars": 2328,
+    "outputChars": 39672,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 1,
+    "dispatchCalls": 0,
+    "batchedReads": 4,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {},
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 1
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "lost",
+    "requests": 15,
+    "writes": 3,
+    "cold": 1,
+    "groups": 4,
+    "inputChars": 11816,
+    "outputChars": 69260,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 9,
+    "dispatchCalls": 5,
+    "batchedReads": 10,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 2,
+      "NETWORK_UNCERTAIN": 1
+    },
+    "sets": [
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 2,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 1,
+      "fresh-set-constraints": 1,
+      "pre-set-question-dependencies": 1,
+      "write-set": 1
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "http409",
+    "requests": 34,
+    "writes": 6,
+    "cold": 1,
+    "groups": 11,
+    "inputChars": 28984,
+    "outputChars": 121000,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 16,
+    "dispatchCalls": 8,
+    "batchedReads": 26,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 2,
+      "HTTP_409": 4
+    },
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "set-validation-reconcile": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "drift",
+    "requests": 32,
+    "writes": 5,
+    "cold": 1,
+    "groups": 10,
+    "inputChars": 24796,
+    "outputChars": 126700,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 15,
+    "dispatchCalls": 7,
+    "batchedReads": 25,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 5,
+      "STALE_QUESTION_DEPENDENCY": 1
+    },
+    "sets": [
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 3,
+      "verify-set-inactive": 3
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "activate",
+    "requests": 50,
+    "writes": 10,
+    "cold": 1,
+    "groups": 15,
+    "inputChars": 53656,
+    "outputChars": 219656,
+    "uploadChunks": 0,
+    "downloadChunks": 6,
+    "engineCycles": 20,
+    "dispatchCalls": 12,
+    "batchedReads": 38,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 6
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 4,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4,
+      "pre-activation-overlap": 4,
+      "pre-activation-question-dependencies": 4,
+      "activate-set": 4,
+      "verify-set-active": 4
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "missingActive",
+    "requests": 0,
+    "writes": 0,
+    "cold": 1,
+    "groups": 0,
+    "inputChars": 2312,
+    "outputChars": 9452,
+    "uploadChunks": 0,
+    "downloadChunks": 0,
+    "engineCycles": 1,
+    "dispatchCalls": 0,
+    "batchedReads": 0,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "PREFLIGHT_HELD": 4,
+      "CATEGORY_REVIEW": 2
+    },
+    "result": {},
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {}
+  },
+  {
+    "which": "api51",
+    "scenario": "rateLimit",
+    "requests": 1,
+    "writes": 0,
+    "cold": 1,
+    "groups": 1,
+    "inputChars": 2328,
+    "outputChars": 1696,
+    "uploadChunks": 0,
+    "downloadChunks": 0,
+    "engineCycles": 1,
+    "dispatchCalls": 0,
+    "batchedReads": 1,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {},
+    "result": {
+      "HTTP_429": 1
+    },
+    "sets": [],
+    "assignmentsMatch": null,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "rerun",
+    "requests": 42,
+    "writes": 6,
+    "cold": 2,
+    "groups": 12,
+    "inputChars": 32480,
+    "outputChars": 188100,
+    "uploadChunks": 0,
+    "downloadChunks": 9,
+    "engineCycles": 17,
+    "dispatchCalls": 8,
+    "batchedReads": 34,
+    "compressedReceipts": 0,
+    "firstRunWrites": 6,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6,
+      "EXISTING_VERIFIED": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 6
+    },
+    "sets": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": true,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 2,
+      "set-inventory": 2,
+      "organization-fields": 2,
+      "org-values:country:0": 6,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 4,
+      "write-set": 4,
+      "verify-set-inactive": 4,
+      "set-detail:00000000-0000-4000-8000-000000002005": 1,
+      "set-detail:00000000-0000-4000-8000-000000002007": 1,
+      "set-detail:00000000-0000-4000-8000-000000002009": 1,
+      "set-detail:00000000-0000-4000-8000-000000002011": 1
+    }
+  },
+  {
+    "which": "api51",
+    "scenario": "appeared",
+    "requests": 31,
+    "writes": 5,
+    "cold": 1,
+    "groups": 10,
+    "inputChars": 24864,
+    "outputChars": 124780,
+    "uploadChunks": 0,
+    "downloadChunks": 4,
+    "engineCycles": 15,
+    "dispatchCalls": 7,
+    "batchedReads": 24,
+    "compressedReceipts": 0,
+    "prompts": 0,
+    "choiceCount": 0,
+    "plan": {
+      "READY": 6
+    },
+    "result": {
+      "CREATED_VERIFIED": 5,
+      "DUPLICATE_CONFLICT": 1
+    },
+    "sets": [
+      0,
+      20,
+      20,
+      20
+    ],
+    "assignmentsMatch": false,
+    "active": 0,
+    "requestTypes": {
+      "question-inventory": 1,
+      "set-inventory": 1,
+      "organization-fields": 1,
+      "org-values:country:0": 5,
+      "fresh-duplicate": 2,
+      "write-question-api": 2,
+      "verify-question": 2,
+      "fresh-organization-fields": 4,
+      "fresh-set-constraints": 4,
+      "pre-set-question-dependencies": 3,
+      "write-set": 3,
+      "verify-set-inactive": 3
+    }
+  }
+]

@@ -1,0 +1,215 @@
+Running powershell.exe -NoProfile -NonInteractive -Command $PSVersionTable.PSVersion.ToString()
+5.1.26100.9168
+Running node --version
+v22.9.0
+Running python.exe tests/pages.py
+{'pages': {'DispatchRequest': {'bytes': 60207, 'actions': 113, 'ps': 3, 'longestLiteral': 7212}, 'LibraryLookupEngine': {'bytes': 57215, 'actions': 175, 'ps': 6, 'longestLiteral': 7212}, 'Main': {'bytes': 4457, 'actions': 86, 'ps': 0, 'longestLiteral': 161}, 'ReportEngine': {'bytes': 58435, 'actions': 48, 'ps': 1, 'longestLiteral': 7212}, 'RuntimeSetup': {'bytes': 11308, 'actions': 73, 'ps': 3, 'longestLiteral': 3575}, 'WorkbookReader': {'bytes': 60441, 'actions': 38, 'ps': 1, 'longestLiteral': 7212}}, 'inlineScripts': 14, 'chunks': 10, 'bundleBytes': 149148, 'bundleSha256': '12f0b7b3e6bd37fc8fdbed531319e77fbf8448cc67e881ec8e4c65359d785563', 'files': 14}
+Running powershell.exe -NoProfile -NonInteractive -File Test-Readiness.ps1
+File checks and static PowerShell parsing passed on 5.1.26100.9168.
+Designer paste, browser controls and tenant behavior require separate testing.
+PASS DEV7 selector, write routing and sample workbook checks.
+Running powershell.exe -NoProfile -NonInteractive -File tests/configuration.ps1
+20 configuration checks passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/inventory.ps1
+8 inventory checks passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/public-api.ps1
+16 public API mock auth/DPAPI/worksheet checks passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/bulk-workers.ps1
+4 worker assertions passed: actual native runspace overlap, response count/status, input order, bounded wave
+Running powershell.exe -NoProfile -NonInteractive -File tests/bulk.ps1
+1000-row mock preview: 539 ms; 2 GETs; 0 writes
+66 bulk checks passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/bulk-workbook.ps1
+10 workbook ingestion checks passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/idle-owner.ps1
+PASS idle
+PASS verified
+PASS noWriteError
+PASS active
+PASS pending
+PASS uncertain
+PASS bad
+PASS recent
+PASS trace
+Running powershell.exe -NoProfile -NonInteractive -File tests/template4.ps1
+V2 arrays, preflight, approved mock PUT, body mismatch, company mismatch and missing approval passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/segments.ps1
+PASS segmented checkpoint, pending write, receipt recovery, damaged/missing trace rejection, timing aggregation. Payload 180000 chars. Head 353 bytes.
+Running powershell.exe -NoProfile -NonInteractive -File tests/properties.ps1
+20 application field and offer checks passed
+Running powershell.exe -NoProfile -NonInteractive -File tests/recovery7.ps1
+PASS 10 rejection / uncertainty scenarios plus 2 PATCH media and byte checks
+Running python.exe tests/setup51.py
+PASS 14 files, 10 stages, conflict rejected. Cold 6.62s, warm 0.44s
+Running node tests/host4.cjs
+PASS localhost selector, deferred XLSX import, generated engine transfer, PowerShell checkpoint, dashboard completion and zero writes ANALYSIS ONLY - no writes / PLANNED 1
+Running node tests/host4.cjs
+PASS localhost selector, deferred XLSX import, generated engine transfer, PowerShell checkpoint, dashboard completion and zero writes ANALYSIS ONLY - no writes / PLANNED 1
+Six operations finished on a single resident PowerShell worker
+Running node tests/application-selector.cjs
+PASS localhost API selector, field and offer inventory, company approval, create, rename, readback and repeat suppression.
+Running node --test tests/boundaries.cjs tests/worker-lock.test.cjs tests/bulk-local.test.cjs
+TAP version 13
+# Subtest: async XHR polling sends one GET and stops before a write
+ok 1 - async XHR polling sends one GET and stops before a write
+  ---
+  duration_ms: 187.7343
+  ...
+# Subtest: tenant mismatch refuses the GET before network
+ok 2 - tenant mismatch refuses the GET before network
+  ---
+  duration_ms: 25.2699
+  ...
+# Subtest: grouping never absorbs writes, UI operations, public transport or changed identities
+ok 3 - grouping never absorbs writes, UI operations, public transport or changed identities
+  ---
+  duration_ms: 0.4508
+  ...
+# Subtest: mixed-module or unauthorized plans return to the dispatcher
+ok 4 - mixed-module or unauthorized plans return to the dispatcher
+  ---
+  duration_ms: 0.1861
+  ...
+# Subtest: duplicate IDs remain ambiguous when filtering dependencies
+ok 5 - duplicate IDs remain ambiguous when filtering dependencies
+  ---
+  duration_ms: 0.8051
+  ...
+# Subtest: at most twelve GETs per cycle
+ok 6 - at most twelve GETs per cycle
+  ---
+  duration_ms: 0.202
+  ...
+# Subtest: an HTTP failure stops the read group
+ok 7 - an HTTP failure stops the read group
+  ---
+  duration_ms: 0.1278
+  ...
+# Subtest: uncertain writes retain their trace and receipt identity
+ok 8 - uncertain writes retain their trace and receipt identity
+  ---
+  duration_ms: 0.1652
+  ...
+# Subtest: real localhost selector: preview, explicit company approval, durable wave, resume authorization and complete
+ok 9 - real localhost selector: preview, explicit company approval, durable wave, resume authorization and complete
+  ---
+  duration_ms: 3735.2008
+  ...
+# Subtest: two local processes cannot own and dispatch the same resumed run
+ok 10 - two local processes cannot own and dispatch the same resumed run
+  ---
+  duration_ms: 2257.2465
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3831.9867
+Running python.exe tests/regression.py
+api51 0 and activation
+  ---
+  duration_ms: 109.7757
+  ...
+1..519
+# tests 519
+# suites 0
+# pass 519
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9774.1862
+ 
+Running node tests/accept.cjs
+{"which":"api51","scenario":"update","requests":16,"writes":2,"cold":1,"groups":5,"inputChars":11628,"outputChars":95624,"uploadChunks":0,"downloadChunks":4,"engineCycles":12,"dispatchCalls":4,"batchedReads":12,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":2,"ASSIGNMENT_ID_MISMATCH":4},"result":{"UPDATED_VERIFIED":2,"ASSIGNMENT_ID_MISMATCH":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"updateRecheck","requests":52,"writes":6,"cold":2,"groups":14,"inputChars":42560,"outputChars":246464,"uploadChunks":0,"downloadChunks":9,"engineCycles":24,"dispatchCalls":8,"batchedReads":44,"compressedReceipts":0,"firstRunWrites":2,"prompts":0,"choiceCount":0,"plan":{"READY":6,"ASSIGNMENT_ID_MISMATCH":4,"EXISTING_VERIFIED":2},"result":{"UPDATED_VERIFIED":6,"ASSIGNMENT_ID_MISMATCH":4,"EXISTING_VERIFIED":2},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"updateSets","requests":36,"writes":4,"cold":1,"groups":9,"inputChars":30852,"outputChars":150620,"uploadChunks":0,"downloadChunks":5,"engineCycles":12,"dispatchCalls":4,"batchedReads":32,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"EXISTING_VERIFIED":2,"READY":4},"result":{"EXISTING_VERIFIED":2,"UPDATED_VERIFIED":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"decline","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2328,"outputChars":39608,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"updateMissing","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2328,"outputChars":39604,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"UPDATE_TARGET_MISSING":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"normal","requests":34,"writes":6,"cold":1,"groups":11,"inputChars":30148,"outputChars":139348,"uploadChunks":0,"downloadChunks":4,"engineCycles":16,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"fourSets","requests":28,"writes":4,"cold":1,"groups":9,"inputChars":25812,"outputChars":126496,"uploadChunks":0,"downloadChunks":3,"engineCycles":10,"dispatchCalls":4,"batchedReads":24,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":4},"result":{"CREATED_VERIFIED":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"missingUI","requests":0,"writes":0,"cold":1,"groups":0,"inputChars":2312,"outputChars":9720,"uploadChunks":0,"downloadChunks":0,"engineCycles":1,"dispatchCalls":0,"batchedReads":0,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"PREFLIGHT_HELD":4,"CATEGORY_REVIEW":2},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"unresolved","requests":28,"writes":5,"cold":2,"groups":9,"inputChars":63248,"outputChars":172156,"uploadChunks":0,"downloadChunks":9,"engineCycles":16,"dispatchCalls":7,"batchedReads":21,"compressedReceipts":0,"prompts":1,"choiceCount":1,"plan":{"READY":5,"INCOMPLETE_QUESTION_SET":1},"result":{"CREATED_VERIFIED":5,"INCOMPLETE_QUESTION_SET":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"holdSet","requests":28,"writes":5,"cold":2,"groups":9,"inputChars":63260,"outputChars":172020,"uploadChunks":0,"downloadChunks":9,"engineCycles":16,"dispatchCalls":7,"batchedReads":21,"compressedReceipts":0,"prompts":1,"choiceCount":1,"plan":{"READY":5,"USER_SKIPPED":1},"result":{"CREATED_VERIFIED":5,"USER_SKIPPED":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"reload","requests":34,"writes":6,"cold":2,"groups":11,"inputChars":58868,"outputChars":140648,"uploadChunks":0,"downloadChunks":4,"engineCycles":17,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"analyze","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2328,"outputChars":39672,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"lost","requests":15,"writes":3,"cold":1,"groups":4,"inputChars":11816,"outputChars":69268,"uploadChunks":0,"downloadChunks":4,"engineCycles":9,"dispatchCalls":5,"batchedReads":10,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":2,"NETWORK_UNCERTAIN":1},"sets":[20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"http409","requests":34,"writes":6,"cold":1,"groups":11,"inputChars":28984,"outputChars":121004,"uploadChunks":0,"downloadChunks":4,"engineCycles":16,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":2,"HTTP_409":4},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"drift","requests":32,"writes":5,"cold":1,"groups":10,"inputChars":24796,"outputChars":126700,"uploadChunks":0,"downloadChunks":4,"engineCycles":15,"dispatchCalls":7,"batchedReads":25,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":5,"STALE_QUESTION_DEPENDENCY":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"activate","requests":50,"writes":10,"cold":1,"groups":15,"inputChars":53656,"outputChars":219652,"uploadChunks":0,"downloadChunks":6,"engineCycles":20,"dispatchCalls":12,"batchedReads":38,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":4}
+{"which":"api51","scenario":"missingActive","requests":0,"writes":0,"cold":1,"groups":0,"inputChars":2312,"outputChars":9452,"uploadChunks":0,"downloadChunks":0,"engineCycles":1,"dispatchCalls":0,"batchedReads":0,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"PREFLIGHT_HELD":4,"CATEGORY_REVIEW":2},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"rateLimit","requests":1,"writes":0,"cold":1,"groups":1,"inputChars":2328,"outputChars":1696,"uploadChunks":0,"downloadChunks":0,"engineCycles":1,"dispatchCalls":0,"batchedReads":1,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{},"result":{"HTTP_429":1},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"rerun","requests":42,"writes":6,"cold":2,"groups":12,"inputChars":32480,"outputChars":188104,"uploadChunks":0,"downloadChunks":9,"engineCycles":17,"dispatchCalls":8,"batchedReads":34,"compressedReceipts":0,"firstRunWrites":6,"prompts":0,"choiceCount":0,"plan":{"READY":6,"EXISTING_VERIFIED":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"appeared","requests":31,"writes":5,"cold":1,"groups":10,"inputChars":24864,"outputChars":124780,"uploadChunks":0,"downloadChunks":4,"engineCycles":15,"dispatchCalls":7,"batchedReads":24,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":5,"DUPLICATE_CONFLICT":1},"sets":[0,20,20,20],"assignmentsMatch":false,"active":0}
+Running node tests/selector51.cjs
+PASS unique Chrome selector probe and wrong-tab cases
+[ 'screening_questions', 'question_sets' ] Analyze [ 'start' ] 2 selected ? Analyze ? Browser
+[ 'job_specific_questions' ] Analyze [ 'start' ] 1 selected ? Analyze ? Browser
+[ 'access_groups' ] Analyze [ 'connect', 'start' ] 1 selected ? Analyze ? Public API
+[ 'access_groups', 'question_sets' ] Analyze [ 'connect', 'start' ] 2 selected ? Analyze ? Public API + Browser
+[ 'communication_templates' ] Analyze [ 'start' ] 1 selected ? Analyze ? Browser
+[ 'screening_questions', 'question_sets' ] Create [ 'start' ] 2 selected ? Create ? Browser
+[ 'job_specific_questions' ] Create [ 'start' ] 1 selected ? Create ? Browser
+[ 'access_groups' ] Create [ 'connect', 'start' ] 1 selected ? Create ? Public API
+[ 'access_groups', 'question_sets' ] Create [ 'connect', 'start' ] 2 selected ? Create ? Public API + Browser
+[ 'communication_templates' ] Create [ 'start' ] 1 selected ? Create ? Browser
+[ 'screening_questions', 'question_sets' ] Update [ 'start' ] 2 selected ? Update ? Browser
+[ 'job_specific_questions' ] Update [ 'start' ] 1 selected ? Update ? Browser
+[ 'access_groups' ] Update [ 'connect', 'start' ] 1 selected ? Update ? Public API
+[ 'access_groups', 'question_sets' ] Update [ 'connect', 'start' ] 2 selected ? Update ? Public API + Browser
+[ 'communication_templates' ] Update [ 'connect', 'start' ] 1 selected ? Update ? Public API + Browser ? Confirm the matching API company and browser. Edit subject and body for an existing single-language generic email. Retain the original scope.
+Running node tests/mixed.cjs
+populatedMix cycles 1 dispatches 0 requests 9 writes 0 choices 0 plan { READY: 8 } result {}
+partialMix cycles 2 dispatches 1 requests 7 writes 0 choices 0 plan { CATEGORY_REVIEW: 2, READY: 2, PREFLIGHT_HELD: 4 } result {}
+analyze cycles 1 dispatches 0 requests 4 writes 0 choices 0 plan { READY: 6 } result {}
+validJob cycles 1 dispatches 0 requests 4 writes 0 choices 0 plan { READY: 6 } result {}
+validComm cycles 1 dispatches 0 requests 4 writes 0 choices 0 plan { READY: 6 } result {}
+validMix cycles 1 dispatches 0 requests 4 writes 0 choices 0 plan { READY: 6 } result {}
+missingOnly cycles 1 dispatches 0 requests 0 writes 0 choices 0 plan { PREFLIGHT_HELD: 4, CATEGORY_REVIEW: 2 } result {}
+missingJob cycles 1 dispatches 0 requests 0 writes 0 choices 0 plan { PREFLIGHT_HELD: 4, CATEGORY_REVIEW: 2 } result {}
+missingComm cycles 1 dispatches 0 requests 0 writes 0 choices 0 plan { PREFLIGHT_HELD: 4, CATEGORY_REVIEW: 2 } result {}
+missingMix cycles 1 dispatches 0 requests 0 writes 0 choices 0 plan { PREFLIGHT_HELD: 4, CATEGORY_REVIEW: 2 } result {}
+[ 'Question' ]
+unresolved cycles 1 dispatches 0 requests 4 writes 0 choices 1 plan {} result {}
+Running python.exe tests/samples.py
+Update REVIEW_REQUIRED
+Create CREATED_VERIFIED
+Create EXISTING_VERIFIED
+Update UPDATED_VERIFIED
+Update EXISTING_VERIFIED
+Running node tests/performance5.cjs
+1.5.1-dev7 median ms per four sets 1.46 library 1002 assignments 80
+Running node tests/followup.cjs
+PASS same run, two verified question edits, separate approval for four existing sets, changed-ID rejected, all four updated with 80 assignments and inactive status
+Running node tests/roundtrip.cjs
+01_Create.xlsx Analyze PLANNED null 0
+01_Create.xlsx Create CREATED_VERIFIED null 1
+01_Create.xlsx Create EXISTING_VERIFIED null 0
+02_Update.xlsx Update UPDATED_VERIFIED null 1
+02_Update.xlsx Update EXISTING_VERIFIED null 0
+Job_01_Create.xlsx Analyze PLANNED null 0
+Job_01_Create.xlsx Create CREATED_VERIFIED null 1
+Job_01_Create.xlsx Create EXISTING_VERIFIED null 0
+Job_02_Update.xlsx Update UPDATED_VERIFIED null 1
+Job_02_Update.xlsx Update EXISTING_VERIFIED null 0
+Set_01_Create.xlsx Analyze PLANNED null 0
+Set_01_Create.xlsx Create CREATED_VERIFIED null 1
+Set_01_Create.xlsx Create EXISTING_VERIFIED null 0
+Set_02_Update.xlsx Update UPDATED_VERIFIED null 1
+Set_02_Update.xlsx Update EXISTING_VERIFIED null 0
+Group_01_Create.xlsx Analyze PLANNED null 0
+Group_01_Create.xlsx Create CREATED_VERIFIED null 1
+Group_01_Create.xlsx Create EXISTING_VERIFIED null 0
+Group_02_Update.xlsx Update UPDATED_VERIFIED null 1
+Group_02_Update.xlsx Update EXISTING_VERIFIED null 0
+Template_01_Create.xlsx Analyze PLANNED null 0
+Template_01_Create.xlsx Create CREATED_VERIFIED null 1
+Template_01_Create.xlsx Create EXISTING_VERIFIED null 0
+Template_02_Update.xlsx Update UPDATED_VERIFIED null 1
+Template_02_Update.xlsx Update EXISTING_VERIFIED null 0
+PASS 25 Windows scenarios across 5 modules, 5 verified creates, 5 same-ID updates, 0 repeat writes.
+All offline suites completed successfully.

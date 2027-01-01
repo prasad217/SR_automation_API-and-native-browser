@@ -1,0 +1,3 @@
+1.5.1-dev6 median ms per four sets 2.79 library 1002 assignments 80
+1.5.1-dev7 median ms per four sets 1.23 library 1002 assignments 80
+8 warm packet builds. Separate processes 5.53s. One worker 1.51s including startup and 100ms polling.

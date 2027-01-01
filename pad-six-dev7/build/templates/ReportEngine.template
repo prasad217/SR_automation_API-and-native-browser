@@ -1,0 +1,48 @@
+IF SixMode = $'''CheckPages''' THEN
+    SET PageReceipt TO $'''Six51-1c49c2ebb413-ReportEngine'''
+ELSE
+    IF SixMode = $'''Stage''' THEN
+@STAGED@
+    ELSE
+        IF SixMode = $'''Run''' THEN
+            SET ProgressText TO $'''Processing analysis result (cycle %EngineCycle%)'''
+            SET ControlJson TO $''''''
+            SET PowershellOutput TO $''''''
+            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev7\\ReportEngine_ControlJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'248fbfb89a11da8666e2e0b94d2586194553acc5e3d2807925e87815b09913b5\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveLength%\' \'%ReceiveLastIndex%\' \'%ReceiveInline%\' \'%EngineCycle%\' \'%TickCodec%\' \'%LibraryTransferId%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File ReportEngine_ControlJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+            IF Mailbox = $'''''' THEN
+                Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+            ELSE
+                SET WorkerCommand TO $'''ReportEngine_ControlJson|%ReceiveId%|%ReceiveKind%|%ReceiveLength%|%ReceiveLastIndex%|%ReceiveInline%|%EngineCycle%|%TickCodec%|%LibraryTransferId%|END'''
+                SET SixMode TO $'''Exchange'''
+                CALL RuntimeSetup
+            END
+            SET ControlJson TO PowershellOutput
+            SET LocalScriptText TO $''''''
+            SET PowershellOutput TO $''''''
+            IF ControlJson = $'''''' THEN
+                EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+            END
+            Variables.ConvertJsonToCustomObject Json: ControlJson CustomObject=> Control
+            IF Control['status'] = $'''ERROR''' THEN
+                EXIT Code: 1 ErrorMessage: Control['message']
+            END
+            SET ProgressText TO Control['status']
+        ELSE
+            EXIT Code: 1 ErrorMessage: $'''Start this automation from Main.'''
+        END
+    END
+END
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}

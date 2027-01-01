@@ -1,24 +1,25 @@
-# Config Automation Studio 5.1 DEV6
+# Config Automation Studio 5.1 DEV7
 
-[Download the Windows ZIP](Config_Automation_5_1_DEV6.zip) | [Installation guide](pad-six-dev6/START_HERE.md) | [Six PAD pages](pad-six-dev6/pages) | [Validation](pad-six-dev6/VALIDATION.md)
+[Original DEV7 ZIP](Config_Automation_5_1_DEV7.zip) | [Six PAD pages](pad-six-dev7/pages) | [Installation guide](pad-six-dev7/START_HERE.md) | [Windows verification](DEV7_WINDOWS.md)
 
-DEV6 is a development build for Power Automate Desktop. It includes reviewed Create and Update workflows. Use all six matching pages together in a fresh classic flow with Power Fx disabled.
+This branch is for DEV testing. It preserves the original ZIP, runtime and PAD pages. The Windows test adjustments are confined to four files in the extracted tests folder. The default branch and earlier builds are unchanged.
 
-## New API workflows
+## Changes from DEV6
 
-Open **API inventory and editor** for application fields, selection values and offer properties. Use an existing single-select field to create or rename options. The single-record editor and API Bulk worksheet both support these changes. Review and confirm the authenticated company before authorizing any change.
+- When a verified screening question edit resolves a wording conflict, Update can refresh existing dependent sets in the same run. A second approval is required. Declining it preserves earlier saved edits.
+- A resident PowerShell worker reuses a process for local operations. Large checkpoints use separately verified segments. The dashboard exposes timing data.
+- The API editor distinguishes definite rejections from uncertain saves and respects server retry delays.
 
-The [sample workbooks](pad-six-dev6/samples) contain synthetic references. Replace option4 with the ID returned by the corresponding Create before previewing the application value Update.
+## Windows guidance
 
-## Validation and limits
+Start with a separate classic desktop flow and Power Fx off. Use all six pages together. During testing, the worker reply file was briefly locked while being replaced. For initial native testing, start PAD with the environment variable `SR_DISABLE_WORKER=1` to use the standalone path. Read the [Windows verification notes](DEV7_WINDOWS.md) before turning on the worker.
 
-Windows offline tests cover the embedded runtime, 518 JavaScript regressions, 25 simulated module runs and application field workflows. Native PAD import, the Chrome extension and live tenant behavior remain unverified. Email template Update is experimental. Field definitions and offer properties are read-only. Offer template administration, job-specific question set administration, department edits and hiring process edits remain unavailable.
+The offline tests use synthetic records. Native PAD import, extension attachment and live SmartRecruiters behavior remain unverified. Create and Update can save real changes after approval. The [operation matrix](pad-six-dev7/START_HERE.md#operation-coverage) describes the limits, including experimental email template Update and read-only application field definitions.
 
-Archive SHA-256 is ae0abc85675a1eab5abf05c523ec03e07fe777e9d4b63f128283cd27a435d3ef.
+## Earlier builds
 
-## Earlier development builds
-
-- [API 5.1 DEV2 Analyze-only](pad-six-api51/START_HERE.md)
+- [DEV6 installation and scope](pad-six-dev6/START_HERE.md)
+- [DEV2 Analyze-only](pad-six-api51/START_HERE.md)
 - [API 4.4](pad-six-performance/README.md)
 - [Earlier six-page build](pad-six)
 - [Universal installation](pad-universal/START_HERE.md)
