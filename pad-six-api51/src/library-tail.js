@@ -1,0 +1,3 @@
+function decode(s){return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));}function encode(v){return btoa(unescape(encodeURIComponent(JSON.stringify(v))));}
+const frame=decode('__SR_FRAME_PACKET__');try{if(frame.settings.modules.some(m=>!['offer_templates','job_specific_sets'].includes(m)&&!(m==='access_groups'&&frame.settings.publicApi===true)))SRBrowser.guard(frame.settings.tenantId,frame.settings.target);return SRBridge.tick(frame);}catch(e){return ({kind:'ERROR',frame,error:{code:'BROWSER_GUARD',message:String(e.message||e)}});}
+}

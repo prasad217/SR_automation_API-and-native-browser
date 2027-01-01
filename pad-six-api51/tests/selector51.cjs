@@ -1,0 +1,11 @@
+﻿const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const html=fs.readFileSync(__dirname+'/../runtime/operation-selector.html','utf8').replace('data-analysis-only="false"','data-analysis-only="true"');
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://127.0.0.1:4567/run/test'});
+const d=dom.window.document;
+assert.equal(d.querySelector('h1').textContent,'DEV · Analyze only');
+assert.deepEqual([...d.querySelectorAll('#modules input:enabled')].map(x=>x.value).sort(),['access_groups','communication_templates','job_specific_questions','question_sets','screening_questions']);
+assert.equal(d.querySelectorAll('[name=mode]:enabled').length,1);
+assert.equal(d.querySelector('[name=mode]:checked').value,'Analyze');
+assert.equal(typeof d.querySelector('#start').onclick,'function');
+assert([...d.querySelectorAll('details')].every(x=>x.style.display==='none'));
+console.log('PASS served Analyze-only UI');
