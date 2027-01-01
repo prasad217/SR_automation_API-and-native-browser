@@ -1,6 +1,12 @@
 # DEV7 Windows verification
 
-**Offline tests passed with test harness adjustments. Native PAD and tenant acceptance remain open.** The original upload is preserved in [Config_Automation_5_1_DEV7.zip](Config_Automation_5_1_DEV7.zip). The archive SHA-256 is `dac9eb84e5014a325e4e2726323de9211b640c81efd3bf0d972debce8d23f73a`.
+**Offline tests passed with test harness adjustments. Native PAD and tenant acceptance remain open.** The [corrected ZIP](Config_Automation_5_1_DEV7.zip) has SHA-256 `b4bc1aa549117f60988eaa849c0ab518effbd8fee3734fa7515bcde8f32c531f`.
+
+## RuntimeSetup import fix
+
+The original line 8 was reported as Unknown action in PAD. The corrected page uses `File.ReadTextFromFile.ReadText` with `File.TextFileEncoding.UTF8`. The template and both static checks now enforce the corrected action. The build and Windows readiness checks passed after the change. The other five pages and all 14 runtime files are unchanged. Confirm the corrected import in PAD before running.
+
+## Original build evidence
 
 The six pages and 14 runtime files matched all 20 hashes in the supplied manifest. Rebuilding from the uploaded source in a clean directory produced the same hashes. The embedded package restored 14 files in 10 stages. Static checks counted 533 actions in six pages. Native import is a separate test.
 
@@ -22,13 +28,13 @@ The 25 runs used the standalone worker setting, real Windows DPAPI for synthetic
 
 ## Windows findings
 
-The original test suite encountered three Windows-specific problems. The checked-in test folder contains four small adjustments. The ZIP retains the supplied files.
+The original test suite encountered three Windows-specific problems. The checked-in test folder contains four small adjustments. The corrected ZIP includes those adjustments.
 
 - `tests/idle-owner.ps1` releases the abandoned malformed-journal iterator before temporary directory cleanup. All nine admission checks had passed before cleanup failed.
 - `tests/followup.cjs` uses an independent temporary backup path. Node rejected the previous sibling path as a copy into itself.
 - `tests/host4.ps1` and `tests/worker-benchmark.py` retry reading a temporarily locked worker response within the original polling limit. They never resend the command.
 
-**Worker caveat.** Windows denied reads briefly while the worker replaced its reply file. The original PAD RuntimeSetup action also polls that file. The test harness adjustment does not change the native PAD action. Start PAD with `SR_DISABLE_WORKER=1` for the standalone path until repeated native worker runs confirm file handoff. If a run stops during a save, inspect its checkpoint and reconcile the target before any retry.
+**Worker caveat.** Windows denied reads briefly while the worker replaced its reply file. The corrected PAD RuntimeSetup action still polls that file. The test harness adjustment does not change the native PAD action. Start PAD with `SR_DISABLE_WORKER=1` for the standalone path until repeated native worker runs confirm file handoff. If a run stops during a save, inspect its checkpoint and reconcile the target before any retry.
 
 In a separate local timing check, eight packet builds took 8.42 seconds using separate processes and 3.38 seconds with the resident worker, including startup and polling. Repeated assembly of four sets with the same 80 assignments took a median 2.09 ms in DEV6 and 1.22 ms in DEV7. These microbenchmarks exclude Chrome, remote service time and approvals.
 

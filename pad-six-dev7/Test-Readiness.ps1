@@ -13,6 +13,8 @@ foreach($p in $pages){
  $t=[IO.File]::ReadAllText($p.FullName)
  if($t -match 'System\.RunPower' -or $t -notmatch '# \[ControlRepository\]\[PowerAutomateDesktop\]' -or $t -match '(?<!\r)\n'){throw ('Page format differs in '+$p.Name)}
 }
+$workerLine=([IO.File]::ReadAllLines((Join-Path $root 'pages/RuntimeSetup.txt')))[7].Trim()
+if($workerLine -cne 'File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput'){throw 'Invalid RuntimeSetup worker read action.'}
 function Test-Parser([string]$Name,[string]$Text){
  $tokens=$null;$issues=$null
  [void][System.Management.Automation.Language.Parser]::ParseInput($Text,[ref]$tokens,[ref]$issues)

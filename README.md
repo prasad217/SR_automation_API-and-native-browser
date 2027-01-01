@@ -1,8 +1,8 @@
 # Config Automation Studio 5.1 DEV7
 
-[Original DEV7 ZIP](Config_Automation_5_1_DEV7.zip) | [Six PAD pages](pad-six-dev7/pages) | [Installation guide](pad-six-dev7/START_HERE.md) | [Windows verification](DEV7_WINDOWS.md)
+[Corrected DEV7 ZIP](Config_Automation_5_1_DEV7.zip) | [Six PAD pages](pad-six-dev7/pages) | [Installation guide](pad-six-dev7/START_HERE.md) | [Windows verification](DEV7_WINDOWS.md)
 
-This branch is for DEV testing. It preserves the original ZIP, runtime and PAD pages. The Windows test adjustments are confined to four files in the extracted tests folder. The default branch and earlier builds are unchanged.
+**RuntimeSetup import fix.** If PAD shows Unknown action at line 8, replace the entire action list in the RuntimeSetup subflow with [the corrected page](pad-six-dev7/pages/RuntimeSetup.txt). Keep the other five DEV7 pages. Confirm 73 actions and an empty Errors list before saving. Native acceptance is pending.
 
 ## Changes from DEV6
 

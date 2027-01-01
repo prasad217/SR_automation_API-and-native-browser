@@ -5,7 +5,7 @@ home=Path(__file__).resolve().parent
 from pad_text import literals,mask
 sha=lambda a:hashlib.sha256(a).hexdigest()
 marker='# [ControlRepository][PowerAutomateDesktop]'
-allowed=set('File.WriteText File.ReadText CALL ELSE END IF LOOP SET WAIT EXIT Display.ShowMessageDialog.ShowMessage Variables.ConvertJsonToCustomObject Scripting.RunPowershellScript.RunScript WebAutomation.ExecuteJavascript WebAutomation.GoToWebPage.GoToWebPage WebAutomation.LaunchChrome.AttachToChromeByUrl'.split())
+allowed=set('File.WriteText File.ReadTextFromFile.ReadText CALL ELSE END IF LOOP SET WAIT EXIT Display.ShowMessageDialog.ShowMessage Variables.ConvertJsonToCustomObject Scripting.RunPowershellScript.RunScript WebAutomation.ExecuteJavascript WebAutomation.GoToWebPage.GoToWebPage WebAutomation.LaunchChrome.AttachToChromeByUrl'.split())
 def check(root):
  pages={p.stem:p for p in (root/'pages').glob('*.txt')}
  assert len(pages)==6
@@ -22,6 +22,7 @@ def check(root):
   assert s.count(marker)==1 and 'System.RunPower' not in s
   meta=json.loads(s.split(marker)[1])
   assert meta['ControlRepositorySymbols']==[] and not json.loads(meta['ImageRepositorySymbol']['Repository'])['Images']
+  if name=='RuntimeSetup':assert s.splitlines()[7].strip()=='File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput'
   expected=mask(s)
   for version in [s.rstrip('\n'),s.replace('\n','\r\n')]:
    assert mask(version).replace('\r\n','\n')==expected
