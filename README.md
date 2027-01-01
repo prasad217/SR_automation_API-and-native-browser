@@ -1,8 +1,10 @@
-# Config Automation Studio 5.1 DEV7
+# Config Automation Studio 5.1 DEV7 Guard 2
 
-[Corrected DEV7 ZIP](Config_Automation_5_1_DEV7.zip) | [Six PAD pages](pad-six-dev7/pages) | [Installation guide](pad-six-dev7/START_HERE.md) | [Windows verification](DEV7_WINDOWS.md)
+[DEV7 Guard 2 ZIP](Config_Automation_5_1_DEV7.zip) | [Six PAD pages](pad-six-dev7/pages) | [Installation guide](pad-six-dev7/START_HERE.md) | [Windows verification](DEV7_WINDOWS.md)
 
-**RuntimeSetup import fix.** If PAD shows Unknown action at line 8, replace the entire action list in the RuntimeSetup subflow with [the corrected page](pad-six-dev7/pages/RuntimeSetup.txt). Keep the other five DEV7 pages. Confirm 73 actions and an empty Errors list before saving. Native acceptance is pending.
+**Upgrade from the previous DEV7 branch.** Replace only the action list in [LibraryLookupEngine](pad-six-dev7/pages/LibraryLookupEngine.txt). Expect 186 actions in that subflow and 544 in the full flow. Confirm that the Errors list is empty, save and run Main using Analyze first. See the [Guard 2 comparison and diagnostic guide](pad-six-dev7/BROWSER_GUARD.md).
+
+**Earlier RuntimeSetup import fix.** If PAD shows Unknown action at line 8, replace the entire action list in the RuntimeSetup subflow with [the corrected page](pad-six-dev7/pages/RuntimeSetup.txt). Keep the other five DEV7 pages. Confirm 73 actions and an empty Errors list before saving. Native acceptance is pending.
 
 ## Changes from DEV6
 

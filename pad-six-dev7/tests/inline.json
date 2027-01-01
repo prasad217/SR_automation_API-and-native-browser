@@ -17,7 +17,7 @@
   },
   {
     "page": "LibraryLookupEngine",
-    "script": "$ErrorActionPreference='Stop'\n            $f=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('Sample')))\n            $identity=ConvertTo-Json -InputObject @{id=$f.settings.tenantId;target=$f.settings.target} -Compress -Depth 5\n            Write-Output ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($identity)))"
+    "script": "$ErrorActionPreference='Stop'\n            $f=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('Sample')))\n            $identity=ConvertTo-Json -InputObject @{id=$f.settings.tenantId;target=$f.settings.target} -Compress -Depth 5\n            $packet=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($identity))\n            ConvertTo-Json -InputObject @{packet=$packet} -Compress"
   },
   {
     "page": "LibraryLookupEngine",

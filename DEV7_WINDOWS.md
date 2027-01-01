@@ -1,8 +1,14 @@
 # DEV7 Windows verification
 
-**Offline tests passed with test harness adjustments. Native PAD and tenant acceptance remain open.** The [corrected ZIP](Config_Automation_5_1_DEV7.zip) has SHA-256 `b4bc1aa549117f60988eaa849c0ab518effbd8fee3734fa7515bcde8f32c531f`.
+**Offline tests passed with test harness adjustments. Native PAD and tenant acceptance remain open.** The [Guard 2 ZIP](Config_Automation_5_1_DEV7.zip) has SHA-256 `634a70f57303786911210ade2271f549f5afe2f4543a6a6e69beb2eb8afd8dc4`.
 
-## RuntimeSetup import fix
+## Guard 2 update
+
+Only LibraryLookupEngine changed among the six pages since d5c251f. The other five pages and all 14 runtime files match. The new guard uses a JSON envelope for the PowerShell output, checks rendered banner text and the HTTPS origin, and runs diagnostic probes only after the 12 failed attempts. The probes cannot approve a transfer.
+
+Guard 2 passed the 81-case simulation matrix, all 16 comparison cases in isolated Chrome and 25 additional guard and diagnostic checks in both headless Chrome and jsdom. Windows readiness and local Analyze checks passed in standalone and resident modes. The browser tests used synthetic documents. See the [comparison and remaining limitations](pad-six-dev7/BROWSER_GUARD.md). The earlier Windows log below predates this change.
+
+## Earlier RuntimeSetup import fix
 
 The original line 8 was reported as Unknown action in PAD. The corrected page uses `File.ReadTextFromFile.ReadText` with `File.TextFileEncoding.UTF8`. The template and both static checks now enforce the corrected action. The build and Windows readiness checks passed after the change. The other five pages and all 14 runtime files are unchanged. Confirm the corrected import in PAD before running.
 

@@ -2,7 +2,9 @@
 
 Built with DEV6 (4d70e32) as the feature baseline and the DEV5 worker and checkpoint changes. This is a private development package. All remote systems in these checks were simulated. The delivered pages can save real configuration after approval.
 
-## Evidence from this package
+## Original DEV7 evidence
+
+These results predate the guard repair. The current build has 544 actions. See [the browser guard notes](BROWSER_GUARD.md) for the new tests and limitations.
 
 | Gate | Result |
 |---|---|

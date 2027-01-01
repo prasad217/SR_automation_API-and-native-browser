@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory(prefix="sr-local-") as folder:
  run(*shell,'-Command','$PSVersionTable.PSVersion.ToString()')
  run('node','--version')
  run(sys.executable,'tests/pages.py')
+ run(sys.executable,'tests/browser_guard.py')
+ run(sys.executable,'tests/guard-transport.py')
  run(*shell,'-File','Test-Readiness.ps1')
  for f in ['configuration','inventory','public-api','bulk-workers','bulk','bulk-workbook','idle-owner','template4','segments','properties','recovery7']:
   run(*shell,'-File','tests/'+f+'.ps1')

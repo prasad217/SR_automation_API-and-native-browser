@@ -1,6 +1,10 @@
-# Config Automation Studio 5.1 DEV7
+# Config Automation Studio 5.1 DEV7 Guard 2
 
 **Six-page PAD development build with Create and Update enabled.** Use an authorized DEV tenant. This build can change live configuration after you approve a plan. Analyze is the default. This package was built privately from the DEV6 release and the earlier worker implementation. It does not update GitHub, your existing PAD flow or any tenant on download.
+
+## Guard 2 browser update
+
+See [the browser guard notes](BROWSER_GUARD.md) for the single-page replacement, diagnostic messages and Windows verification.
 
 ## Install
 
@@ -13,7 +17,7 @@
 |---|---|---:|
 | 1 | RuntimeSetup | 73 |
 | 2 | WorkbookReader | 38 |
-| 3 | LibraryLookupEngine | 175 |
+| 3 | LibraryLookupEngine | 186 |
 | 4 | DispatchRequest | 113 |
 | 5 | ReportEngine | 48 |
 | 6 | Main | 86 |
