@@ -1,0 +1,13 @@
+{
+  "name": "sr-universal-configuration-automation",
+  "version": "1.5.1-dev6",
+  "private": true,
+  "description": "Six-page Power Automate Desktop package. Node is only used for testing.",
+  "scripts": {
+    "test": "python tests/offline.py",
+    "test:core": "python tests/regression.py"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

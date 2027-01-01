@@ -1,0 +1,16 @@
+PASS unique Chrome selector probe and wrong-tab cases
+[ 'screening_questions', 'question_sets' ] Analyze [ 'start' ] 2 selected • Analyze • Browser
+[ 'job_specific_questions' ] Analyze [ 'start' ] 1 selected • Analyze • Browser
+[ 'access_groups' ] Analyze [ 'connect', 'start' ] 1 selected • Analyze • Public API
+[ 'access_groups', 'question_sets' ] Analyze [ 'connect', 'start' ] 2 selected • Analyze • Public API + Browser
+[ 'communication_templates' ] Analyze [ 'start' ] 1 selected • Analyze • Browser
+[ 'screening_questions', 'question_sets' ] Create [ 'start' ] 2 selected • Create • Browser
+[ 'job_specific_questions' ] Create [ 'start' ] 1 selected • Create • Browser
+[ 'access_groups' ] Create [ 'connect', 'start' ] 1 selected • Create • Public API
+[ 'access_groups', 'question_sets' ] Create [ 'connect', 'start' ] 2 selected • Create • Public API + Browser
+[ 'communication_templates' ] Create [ 'start' ] 1 selected • Create • Browser
+[ 'screening_questions', 'question_sets' ] Update [ 'start' ] 2 selected • Update • Browser
+[ 'job_specific_questions' ] Update [ 'start' ] 1 selected • Update • Browser
+[ 'access_groups' ] Update [ 'connect', 'start' ] 1 selected • Update • Public API
+[ 'access_groups', 'question_sets' ] Update [ 'connect', 'start' ] 2 selected • Update • Public API + Browser
+[ 'communication_templates' ] Update [ 'connect', 'start' ] 1 selected • Update • Public API + Browser • Confirm the matching API company and browser. Edit subject and body for an existing single-language generic email. Retain the original scope.

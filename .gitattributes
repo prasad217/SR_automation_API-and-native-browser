@@ -1,2 +1,4 @@
 # Preserve the packaged bytes of PAD pages, scripts and build inputs on Windows.
 pad-six-api51/** -text
+pad-six-dev6/** -text
+*.zip -text
