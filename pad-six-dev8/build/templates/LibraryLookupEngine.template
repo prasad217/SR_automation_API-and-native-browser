@@ -1,0 +1,272 @@
+IF SixMode = $'''CheckPages''' THEN
+    SET PageReceipt TO $'''Six51-1c49c2ebb413-LibraryLookupEngine'''
+ELSE
+    IF SixMode = $'''Stage''' THEN
+@STAGED@
+    ELSE
+        IF SixMode = $'''Run''' THEN
+            SET ProgressText TO $'''Preparing library context for engine cycle %EngineCycle%'''
+            IF EngineCycle = 1 THEN
+                SET PowershellOutput TO $''''''
+                SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\LibraryLookupEngine_BootSyncJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'d0efc4e8bddefd88305c545368e832d03278d50d4709331398af3e1dc28608c9\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%FrameB64%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_BootSyncJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+                Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                SET BootSyncJson TO PowershellOutput
+                SET LocalScriptText TO $''''''
+                SET PowershellOutput TO $''''''
+                IF BootSyncJson = $'''''' THEN
+                    EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+                END
+                Variables.ConvertJsonToCustomObject Json: BootSyncJson CustomObject=> BootSync
+                IF BootSync['status'] = $'''ERROR''' THEN
+                    EXIT Code: 1 ErrorMessage: BootSync['message']
+                END
+                SET Mailbox TO BootSync['mailbox']
+                IF Boot['apiOnly'] = False THEN
+                    SET ProgressText TO $'''DEV8.1 Guard 2 - Checking the visible Settings tenant before transferring workbook data'''
+                    SET PowershellOutput TO $''''''
+                    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'
+            $f=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\'%FrameB64%\')))
+            $identity=ConvertTo-Json -InputObject @{id=$f.settings.tenantId;target=$f.settings.target} -Compress -Depth 5
+            $packet=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($identity))
+            ConvertTo-Json -InputObject @{packet=$packet} -Compress'''
+                    Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                    SET LocalScriptText TO $''''''
+                    IF PowershellOutput = $'''''' THEN
+                        EXIT Code: 1 ErrorMessage: $'''Browser identity preparation returned no output. No workbook transfer started.'''
+                    END
+                    Variables.ConvertJsonToCustomObject Json: PowershellOutput CustomObject=> BrowserIdentity
+                    SET IdentityPacket TO BrowserIdentity['packet']
+                    SET VerifyBrowser TO $'''function ExecuteScript(){
+        \'use strict\';
+        const scan=(root,selector)=>{const out=new Set(),seen=new Set();function walk(r){if(!r||seen.has(r))return;seen.add(r);if(r.matches?.(selector))out.add(r);r.querySelectorAll(selector).forEach(e=>out.add(e));if(r.shadowRoot)walk(r.shadowRoot);r.querySelectorAll(\'*\').forEach(e=>{if(e.shadowRoot)walk(e.shadowRoot);});}walk(root);return [...out].filter(e=>e.isConnected);};
+        const visible=e=>!!e?.isConnected&&e.getClientRects().length>0&&!e.hidden&&getComputedStyle(e).display!==\'none\'&&getComputedStyle(e).visibility!==\'hidden\';
+        const one=(a,name)=>{if(a.length!==1)throw Error(name+\': expected one control, found \'+a.length);return a[0];};
+        function guard(tenantId,target){
+         if(![\'https://www.smartrecruiters.com\',\'https://smartrecruiters.com\'].includes(location.origin)||!location.pathname.startsWith(\'/settings/\'))throw Error(\'Wrong origin or settings route.\');
+         if(scan(document,\'input[type=password]\').some(visible))throw Error(\'Authentication required.\');
+         const banners=scan(document,\'[role=alert],[role=alertdialog]\');if(banners.some(e=>visible(e)&&/session expired|access denied|captcha|unusual activity|temporarily restricted/i.test(e.textContent)))throw Error(\'Authentication or permission interruption.\');
+         const owned=e=>{for(let n=e;n;n=n.parentElement||n.getRootNode()?.host){if(n.getAttribute?.(\'data-test\')===\'sq-question-editor-dialog\')return true;}return false;};
+         if(scan(document,\'dialog[open],[aria-modal=true],[role=alertdialog]\').some(e=>visible(e)&&!owned(e)))throw Error(\'Blocking dialog present.\');
+         const nodes=scan(document,\'*\'),testLabel=/\\btest\\b|\\bdemo\\b|\\bsandbox\\b|\\bdev\\b/i;
+         const norm=x=>String(x||\'\').normalize(\'NFKC\').replace(/\\s+/g,\' \').trim();
+         if(target?.kind===\'VISIBLE_TEST_LABEL\'){
+          if(tenantId||target.testConfirmed!==true||!norm(target.label)||norm(target.label).length>180||!testLabel.test(target.label))throw Error(\'No-ID mode requires an explicitly confirmed, unique visible DEV/test/demo/sandbox label.\');
+          if(!nodes.some(e=>visible(e)&&norm(e.textContent)===norm(target.label)&&norm(e.innerText)===norm(target.label)))throw Error(\'Approved visible test environment label changed or is missing.\');
+         }else if(target?.kind===\'VISIBLE_TENANT_ID\'){
+          if(!tenantId||!/^[-_a-zA-Z0-9]{3,100}$/.test(tenantId)||target.confirmed!==true||!norm(target.label)||norm(target.label).length>350||!norm(target.label).endsWith(\'(\'+tenantId+\')\'))throw Error(\'Exact authorized tenant ID and full visible banner required.\');
+          if(!nodes.some(e=>visible(e)&&norm(e.textContent)===norm(target.label)&&norm(e.innerText)===norm(target.label)))throw Error(\'Approved tenant banner changed or is missing.\');
+         }else if(target)throw Error(\'Unknown target identity mode.\');
+         else if(!tenantId||!nodes.some(e=>visible(e)&&e.textContent.length<350&&testLabel.test(e.textContent)&&e.textContent.includes(\'(\'+tenantId+\')\')&&testLabel.test(norm(e.innerText))&&norm(e.innerText).includes(\'(\'+tenantId+\')\')))throw Error(\'Approved test tenant banner identity is not visible.\');
+        }
+        
+        try{
+         const rawPacket=atob(\'%IdentityPacket%\');
+         const info=JSON.parse(new TextDecoder(\'utf-8\',{fatal:true}).decode(Uint8Array.from(rawPacket,c=>c.charCodeAt(0))));
+         try {guard(info.id,info.target);return \'READY\'}
+         catch(e){
+         const msg=e.message;
+         if(msg===\'Approved test tenant banner identity is not visible.\'){
+         const nodes=scan(document,\'*\').filter(el=>visible(el)&&typeof el.innerText===\'string\'&&el.innerText.length<350);
+         if(nodes.some(el=>el.innerText.includes(\'(\'+info.id+\')\')))return \'ID found in parentheses but no test label beside it. Check the exact full banner on Settings.\';
+         if(nodes.some(el=>el.innerText.trim()===info.id))return \'Only a standalone ID was found. The current mixed run requires a verified tenant banner. Do not change the ID.\';
+         if(nodes.some(el=>el.innerText.includes(info.id)))return \'The ID is present but not in the required banner format. Check the tenant banner on Settings.\';
+         return \'Expected ID missing on this Settings tab. Check the signed-in company and the visible environment banner.\';
+         }
+         return [\'Wrong origin or settings route.\',\'Authentication required.\',\'Authentication or permission interruption.\',\'Blocking dialog present.\',\'Approved tenant banner changed or is missing.\',\'Approved visible test environment label changed or is missing.\'].includes(msg)?msg:\'Unable to confirm the selected browser target.\';
+         }
+        }catch(e){return \'IDENTITY_DECODE failed. Restart Main with matching DEV8.1 pages.\'}
+        }'''
+                    SET GuardResult TO $'''Browser returned no result'''
+                    LOOP GuardAttempt FROM 1 TO 12 STEP 1
+                        WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: VerifyBrowser Result=> GuardResult
+                        IF GuardResult = $'''READY''' THEN
+                            EXIT LOOP
+                        END
+                        WAIT 1
+                    END
+                    IF GuardResult <> $'''READY''' THEN
+                        SET PowershellOutput TO $''''''
+                        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'
+                $f=ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\'%FrameB64%\')))
+                $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev7\\windows.ps1\'
+                if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'81a101b5e4eabfb724d6e38b8499c85f405bea40693936ef71e360d31060125a\'){throw \'Runtime mismatch\'}
+                . $p
+                if($f.runId -cnotmatch \'^[a-zA-Z0-9_-]+$\' -or $f.runDir -ine (Join-Path $env:LOCALAPPDATA (\'SR_Universal\\Runs\\\'+$f.runId))){throw \'Run identity differs\'}
+                Remove-SRPublicCredential $f
+                Add-SRJournal $f.runDir @{at=[datetime]::UtcNow.ToString(\'o\');event=\'ERROR\';error=@{code=\'BROWSER_GUARD\';message=\'Browser preflight failed before context transfer.\'}}
+                Write-SRAtomic (Join-Path $f.runDir \'progress.json\') (ConvertTo-Json -InputObject @{stage=\'HALTED\';detail=\'BROWSER_GUARD before context transfer\';updatedAt=[datetime]::UtcNow.ToString(\'o\')} -Compress)
+                Write-Output \'HALTED\''''
+                        Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                        SET LocalScriptText TO $''''''
+                        SET GuardProbe TO $'''function ExecuteScript(){return \'SR_GUARD_TEXT_OK\';}'''
+                        WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: GuardProbe Result=> GuardProbeResult
+                        IF GuardProbeResult <> $'''SR_GUARD_TEXT_OK''' THEN
+                            EXIT Code: 1 ErrorMessage: $'''BROWSER_GUARD GUARD_BRIDGE. Chrome did not return the expected text. Check the active profile, extension site access and browser policy. No workbook transfer.'''
+                        END
+                        SET GuardProbeScript TO $'''function ExecuteScript(){try{if(location.protocol!==\"https:\"||!(location.host===\"www.smartrecruiters.com\"||location.host===\"smartrecruiters.com\"))return \"CHECK_HOST_OR_SIGN_IN\";if(location.pathname.indexOf(\"/settings/\")!==0)return \"CHECK_SETTINGS_ROUTE\";return \"SETTINGS_SCRIPT_OK\";}catch(e){return \"PAGE_UNAVAILABLE\";}}'''
+                        WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: GuardProbeScript Result=> GuardRoute
+                        IF GuardResult = $'''[object Object]''' THEN
+                            SET GuardResult TO $'''GUARD_SCRIPT. Chrome returned plain text but the tenant script returned an object. Verify the full Guard 2 page was pasted.'''
+                        END
+                        EXIT Code: 1 ErrorMessage: $'''BROWSER_GUARD before workbook transfer. Page test = %GuardRoute%. Tenant check = %GuardResult%.'''
+                    END
+                END
+            END
+            IF EngineCycle > 1 THEN
+                IF Boot['apiOnly'] = False THEN
+                    WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: VerifyBrowser Result=> GuardResult
+                    IF GuardResult <> $'''READY''' THEN
+                        EXIT Code: 1 ErrorMessage: $'''Browser check failed. %GuardResult% Stop and reconcile the saved checkpoint.'''
+                    END
+                END
+            END
+            SET LibraryPacketJson TO $''''''
+            SET PowershellOutput TO $''''''
+            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8ec2386a101863046b265885c35d30d76caf57beab5ba5ba59bd23a96f9aa7c2\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%EngineCycle%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_LibraryPacketJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+            IF Mailbox = $'''''' THEN
+                Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+            ELSE
+                SET WorkerCommand TO $'''LibraryLookupEngine_LibraryPacketJson|%EngineCycle%|END'''
+                SET SixMode TO $'''Exchange'''
+                CALL RuntimeSetup
+            END
+            SET LibraryPacketJson TO PowershellOutput
+            SET LocalScriptText TO $''''''
+            SET PowershellOutput TO $''''''
+            IF LibraryPacketJson = $'''''' THEN
+                EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+            END
+            Variables.ConvertJsonToCustomObject Json: LibraryPacketJson CustomObject=> LibraryPacket
+            IF LibraryPacket['status'] = $'''ERROR''' THEN
+                EXIT Code: 1 ErrorMessage: LibraryPacket['message']
+            END
+            SET LibraryTransferId TO LibraryPacket['id']
+            SET LibraryLength TO LibraryPacket['length']
+            SET LibraryHash TO LibraryPacket['hash']
+            SET UploadLastIndex TO LibraryPacket['lastIndex']
+            SET LibraryScript TO LibraryPacket['script']
+            IF UploadLastIndex >= 0 THEN
+                LOOP UploadIndex FROM 0 TO UploadLastIndex STEP 8
+                    SET ProgressText TO $'''Uploading workbook context chunk %UploadIndex% / %UploadLastIndex% (zero-based)'''
+                    SET PowershellOutput TO $''''''
+                    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\LibraryLookupEngine_UploadJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'9cb389334ad39359ccd8950847d082e4a2befa3e247034c2f8e0e1138acc328e\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_UploadJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+                    IF Mailbox = $'''''' THEN
+                        Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                    ELSE
+                        SET WorkerCommand TO $'''LibraryLookupEngine_UploadJson|%LibraryTransferId%|%UploadIndex%|%LibraryLength%|%LibraryHash%|END'''
+                        SET SixMode TO $'''Exchange'''
+                        CALL RuntimeSetup
+                    END
+                    SET UploadJson TO PowershellOutput
+                    SET LocalScriptText TO $''''''
+                    SET PowershellOutput TO $''''''
+                    IF UploadJson = $'''''' THEN
+                        EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+                    END
+                    Variables.ConvertJsonToCustomObject Json: UploadJson CustomObject=> UploadChunk
+                    IF UploadChunk['status'] = $'''ERROR''' THEN
+                        EXIT Code: 1 ErrorMessage: UploadChunk['message']
+                    END
+                    SET UploadScripts TO UploadChunk['scripts']
+                    SET BatchLast TO UploadChunk['last']
+                    LOOP PartIndex FROM 0 TO BatchLast STEP 1
+                        SET UploadScript TO UploadScripts[PartIndex]
+                        WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: UploadScript Result=> UploadAck
+                        IF UploadAck <> $'''OK''' THEN
+                            EXIT Code: 1 ErrorMessage: $'''Browser rejected the context chunk. Stop and resume the saved checkpoint.'''
+                    END
+                    END
+                END
+            END
+            SET ProgressText TO $'''Running library analysis (cycle %EngineCycle%)'''
+            WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: LibraryScript Result=> TransferStart
+            SET TransferPoll TO $'''function ExecuteScript(){const s=window.__srTransfer;return JSON.stringify(s&&s.id===\'%LibraryTransferId%\'?s.result:{status:\'ERROR\',message:\'Browser page changed during analysis.\'});}'''
+            LOOP TransferIndex FROM 1 TO 600 STEP 1
+                WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: TransferPoll Result=> TickInfoJson
+                Variables.ConvertJsonToCustomObject Json: TickInfoJson CustomObject=> TickInfo
+                IF TickInfo['status'] = $'''READY''' THEN
+                    EXIT LOOP
+                END
+                IF TickInfo['status'] = $'''ERROR''' THEN
+                    EXIT Code: 1 ErrorMessage: TickInfo['message']
+                END
+                WAIT 0.2
+            END
+            IF TickInfo['status'] <> $'''READY''' THEN
+                EXIT Code: 1 ErrorMessage: $'''Browser analysis timed out. Check progress.json and resume the checkpoint.'''
+            END
+            SET TickCodec TO TickInfo['codec']
+            SET ReceiveId TO TickInfo['id']
+            SET ReceiveLength TO TickInfo['length']
+            SET ReceiveLastIndex TO TickInfo['lastIndex']
+            SET ReceiveInline TO TickInfo['inlineB64']
+            SET ReceiveKind TO $'''tick'''
+            IF ReceiveLastIndex >= 0 THEN
+                SET ReceiveBatch TO $''''''
+                LOOP ReceiveIndex FROM 0 TO ReceiveLastIndex STEP 1
+                    SET ProgressText TO $'''Receiving tick chunk %ReceiveIndex% / %ReceiveLastIndex% (zero-based)'''
+                    SET ReceiveScript TO $'''function ExecuteScript(){const p=window.__SRPadOutput;if(!p||p.id!==\'%ReceiveId%\'||p.value.length!==%ReceiveLength%)throw Error(\'Output transfer changed\');return p.value.slice(%ReceiveIndex%*12000,(%ReceiveIndex%+1)*12000);}'''
+                    WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: ReceiveScript Result=> ReceiveChunk
+                    SET ReceiveBatch TO $'''%ReceiveBatch%.%ReceiveChunk%'''
+                    SET FlushBatch TO False
+                    IF Mailbox = $'''''' THEN
+                        SET FlushBatch TO True
+                    END
+                    IF ReceiveBatch.Length >= 96000 THEN
+                        SET FlushBatch TO True
+                    END
+                    IF ReceiveIndex = ReceiveLastIndex THEN
+                        SET FlushBatch TO True
+                    END
+                    IF FlushBatch = True THEN
+                        SET PowershellOutput TO $''''''
+                        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\ReportEngine_AppendJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e4316be45faf67838688c7ff79325b627dba483876c6c42529eb398c95ccb0f6\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveBatch%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File ReportEngine_AppendJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+                        IF Mailbox = $'''''' THEN
+                            Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                        ELSE
+                            SET WorkerCommand TO $'''ReportEngine_AppendJson|%ReceiveId%|%ReceiveKind%|%ReceiveIndex%|%ReceiveLength%|%ReceiveBatch%|END'''
+                            SET SixMode TO $'''Exchange'''
+                            CALL RuntimeSetup
+                        END
+                        SET AppendJson TO PowershellOutput
+                        SET LocalScriptText TO $''''''
+                        SET PowershellOutput TO $''''''
+                        IF AppendJson = $'''''' THEN
+                            EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+                        END
+                        Variables.ConvertJsonToCustomObject Json: AppendJson CustomObject=> AppendStatus
+                        IF AppendStatus['status'] = $'''ERROR''' THEN
+                            EXIT Code: 1 ErrorMessage: AppendStatus['message']
+                        END
+                        SET ReceiveBatch TO $''''''
+                    END
+                END
+            END
+        ELSE
+            EXIT Code: 1 ErrorMessage: $'''Start this automation from Main.'''
+        END
+    END
+END
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}

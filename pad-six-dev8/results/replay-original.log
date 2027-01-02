@@ -1,0 +1,9 @@
+{
+  uploadChunks: 49,
+  returnChunks: 14,
+  uploadCalls: 49,
+  returnCalls: 14
+}
+{ uploadChunks: 2, returnChunks: 20, uploadCalls: 2, returnCalls: 20 }
+{ uploadChunks: 2, returnChunks: 20, uploadCalls: 2, returnCalls: 20 }
+{"version":"1.5.1-dev8","calls":107,"pollMs":50,"elapsedMs":15208,"workerMs":2977,"byteEquality":true}

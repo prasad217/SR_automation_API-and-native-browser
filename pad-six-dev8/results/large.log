@@ -1,0 +1,7 @@
+worker
+gzip input chunks 50 output chunks 20
+PASS localhost selector, deferred XLSX import, generated engine transfer, PowerShell checkpoint, dashboard completion and zero writes ANALYSIS ONLY - no writes / PLANNED 1
+Worker operations 16
+standalone
+gzip input chunks 50 output chunks 20
+PASS localhost selector, deferred XLSX import, generated engine transfer, PowerShell checkpoint, dashboard completion and zero writes ANALYSIS ONLY - no writes / PLANNED 1

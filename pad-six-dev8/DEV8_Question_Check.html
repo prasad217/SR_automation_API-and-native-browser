@@ -1,0 +1,333 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DEV8 · Question workbook check</title>
+<style>
+*{box-sizing:border-box}body{background:#15171b;color:#f8f9fa;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:36px 5%}header{border-bottom:1px solid #44474a;padding-bottom:24px}h1{font-size:clamp(26px,4vw,42px);margin:14px 0 7px;letter-spacing:-1px}h2{font-size:21px;margin:26px 0 9px}p{max-width:84ch;margin:8px 0 14px;color:#c3c9cf}small{letter-spacing:2px;color:#ffdb47;font-weight:bold}input::file-selector-button,button{padding:12px 17px;color:#131417;background:#ffdc4a;border:0;border-radius:7px;font-weight:bold;cursor:pointer;margin-right:14px;font-size:15px}input{font-size:15px;max-width:100%}#msg{color:#ffe584;white-space:pre-wrap;margin:16px 0}details,section{border-radius:11px;background:#22252b;margin:18px 0;padding:16px 20px;overflow:auto}section h2{margin-top:0}summary{font-weight:700;cursor:pointer}table{width:100%;text-align:left;border-collapse:collapse}th,td{padding:12px 9px;vertical-align:top;border-top:1px solid #43454b}th{font-size:13px;color:#b3bdcc}td:nth-child(2){min-width:155px;max-width:280px;word-break:break-word}td:last-child{width:60%;min-width:240px}strong{color:#ffdd59}td div+div{margin-top:8px}code{color:#ffdf63}label{display:block;margin:16px 0}footer{font-size:14px;color:#a8b0bd}button{background:#373d46;color:#fff}#toolbar{display:flex;align-items:center;gap:18px;flex-wrap:wrap}#toolbar[hidden]{display:none}@media print{body,section,details{background:white;color:black}strong,p,th,small,footer,#msg{color:black}input,button,#toolbar{display:none!important}tr{break-inside:avoid}}
+</style>
+<main><header><small>CONFIG AUTOMATION STUDIO &nbsp; / &nbsp; DEV8</small>
+<h1>Question workbook check</h1><p>Check both question sheets before opening Power Automate. This file works offline in current Chrome or Edge. It reads your Excel file locally and cannot upload, edit or save your workbook.</p>
+<label><input type=checkbox id=commas> Treat commas as separators in other plain dropdown lists</label><p></p><input type=file id=file accept=".xlsx" aria-label="Choose an Excel workbook"></header>
+<div id=msg role=status>Choose an .xlsx file to begin.</div>
+<div id=toolbar hidden><label><input type=checkbox id=only checked> Only rows needing attention</label><button id=print>Print current view</button></div>
+<div id=results></div>
+<details open><summary>How DEV8 treats your workbook</summary>
+<p>Blank categories use <b>Custom</b> on both question tabs. Recognized preconfigured and Standard rows stay protected. Crossed-out names or wording are excluded. Leave the Question Sets tab unchanged.</p>
+<p>Free Text without a size uses <b>Small</b>. Blank screening diversity uses <b>No</b>. Enter the actual Field Type for each untyped question. Clear the filter above to see defaults by row.</p>
+<p>A single-select list of <code>Yes,No</code> is recognized automatically. For other lists, confirm that commas really separate choices. If individual choices contain commas, use explicit delimiters in Excel. Match this choice in the PAD selector.</p></details>
+<footer>Scope is limited to visible Screening Questions and Job Specific Questions tabs. This checks local definition rows only. Separate answer sheets, formatting, formulas, live IDs, duplicate library records, set assignments and tenant permissions need separate verification. Always review the PAD plan before approval.</footer>
+</main>
+<script>
+/* SR Universal runtime. No external runtime dependencies. Also loaded by the offline harness. */
+(function (root) {
+'use strict';
+const VERSION='1.5.1-dev8.1';
+const MODULES=['screening_questions','job_specific_questions','question_sets','job_specific_sets','access_groups','offer_templates','application_fields','communication_templates'];
+const GATED=['job_specific_sets','offer_templates','application_fields'];
+class Review extends Error { constructor(code,message,details={}){super(message);this.code=code;Object.assign(this,details);} }
+const check=(ok,code,message,details)=>{if(!ok)throw new Review(code,message,details);};
+const raw=v=>v==null?'':String(v);
+const token=v=>raw(v).normalize('NFKC').toLowerCase().replace(/[\s\u00a0\u200b_\p{P}\p{S}]+/gu,'');
+const key=v=>raw(v).normalize('NFKC').replace(/[\s\u00a0]+/gu,' ').trim().toLowerCase();
+const clone=v=>JSON.parse(JSON.stringify(v));
+const stable=v=>JSON.stringify(sort(v));
+function sort(v){if(Array.isArray(v))return v.map(sort);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])]));return v;}
+function hash(v){let a=2166136261,b=5381;for(const c of stable(v)){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b,33)^c.charCodeAt(0);}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');}
+const TYPES={
+ info:['info','information text','info text','informational text','information statement'],
+ 'text:small':['free text small','small text','text small'],
+ 'text:large':['free text large','large text','text large'],
+ radio:['radio','radio button yes/no','yes/no','radio button'],
+ 'select:single':['single select','single selection','dropdown single select','drop down single selection'],
+ 'select:multiple':['multi select','multiple select','multiple selection','dropdown multi select','dropdown multiple select','drop down multiple selection'],
+ checkbox:['checkbox','check box'],currency:['currency']
+};
+const TYPE_ALIASES=Object.fromEntries(Object.entries(TYPES).flatMap(([k,vs])=>vs.map(v=>[token(v),k])));
+const CURRENCIES={inr:'INR',indianrupee:'INR',indianrupees:'INR','₹':'INR',usd:'USD',usdollar:'USD',usdollars:'USD',eur:'EUR',euro:'EUR','€':'EUR',gbp:'GBP',britishpound:'GBP','£':'GBP'};
+function currency(v,supported){
+ const text=raw(v).trim();let c=CURRENCIES[text]||CURRENCIES[token(text)];
+ if(!c&&/^[a-z]{3}$/i.test(text))c=text.toUpperCase();
+ check(c,'CURRENCY_REVIEW','Specify an unambiguous currency code; "$" and blank values are not resolved.');
+ if(supported)check(supported.includes(c),'CURRENCY_UNSUPPORTED','Currency '+c+' is not in the current tenant dictionary.');return c;
+}
+function boolean(v,field='boolean',optional=false){if(v===true||v===false)return v;const t=token(v),positive=['yes','true'],negative=['no','false'];if(field==='required'){positive.push('required','mandatory');negative.push('optional');}if(field==='active'){positive.push('active');negative.push('inactive');}if(positive.includes(t))return true;if(negative.includes(t))return false;if(optional&&!t)return null;throw new Review('BOOLEAN_REVIEW','Invalid '+field+' value '+JSON.stringify(v)+'. Use Yes/No or True/False'+(field==='active'?' (Active/Inactive also supported).':field==='required'?' (Required/Mandatory/Optional also supported).':'.'));}
+function questionType(v,size,selection){
+ const text=raw(v).trim(),t=token(text);let c=TYPE_ALIASES[t],cur=null;
+ const m=text.match(/^currency\s*\(([^)]+)\)$/i);
+ if(m){c='currency';cur=currency(m[1]);}
+ if(!c&&(CURRENCIES[text]||CURRENCIES[t])){cur=currency(text);c='currency';}
+ if(['text','freetext','textbox'].includes(t)){check(['small','large'].includes(token(size)),'INPUT_SIZE_REVIEW','Free Text requires Small or Large.');c='text:'+token(size);}
+ if(['dropdown','select'].includes(t)){const s=token(selection);check(['single','singlechoice','multiple','multi','multiplechoice'].includes(s),'SELECTION_REVIEW','Dropdown requires Single or Multiple selection.');c='select:'+(['single','singlechoice'].includes(s)?'single':'multiple');}
+ check(c,'QUESTION_TYPE_REVIEW','Unknown question type '+JSON.stringify(v));const [type,variant]=c.split(':');
+ if(type==='text'&&raw(size).trim())check(token(size)===variant,'CONFLICTING_INPUT_SIZE','Question type and Input Size disagree.');
+ if(type==='select'&&raw(selection).trim())check((['multi','multiple','multiplechoice'].includes(token(selection))?'multiple':token(selection))===variant,'CONFLICTING_SELECTION','Question type and Selection Type disagree.');
+ if(type!=='text')check(!raw(size).trim(),'UNSUPPORTED_INPUT_SIZE','Input Size is only applicable to Free Text.');
+ if(type!=='select')check(!raw(selection).trim(),'UNSUPPORTED_SELECTION','Selection Type is only applicable to Dropdown.');
+ return {type,inputSize:type==='text'?variant:null,selection:type==='select'?variant:null,currency:cur};
+}
+function delimiterValue(v){if(!raw(v).trim())return null;const x=raw(v).trim(),m={comma:',',semicolon:';',pipe:'|',newline:'\n',csv:','};const d=m[token(x)]||x;check([',',';','|','\n'].includes(d),'ANSWER_DELIMITER','Use comma, semicolon, pipe or newline as the explicit delimiter.');return d;}
+function answers(v,delimiter){const d=delimiterValue(delimiter);if(Array.isArray(v))return validateAnswers(v,true);const text=raw(v).replace(/\r\n?/g,'\n');if(!text.trim())return [];
+ if(/^\s*\[/.test(text)){let a;try{a=JSON.parse(text);}catch(_){throw new Review('ANSWER_JSON','Invalid JSON answer array.');}check(Array.isArray(a)&&a.every(x=>typeof x==='string'),'ANSWER_JSON','Answers must be a JSON array of strings.');return validateAnswers(a,true);}
+ if(d)return validateAnswers(csv(text,d),true);
+ const counts={';':0,'|':0,',':0};let quoted=false;for(let i=0;i<text.length;i++){if(text[i]==='"'){if(quoted&&text[i+1]==='"')i++;else quoted=!quoted;}else if(!quoted&&Object.hasOwn(counts,text[i]))counts[text[i]]++;}
+ if(text.includes('\n')&&!/^\s*"/.test(text)){let p=text.split('\n').filter(x=>x.trim());if(p.length>1&&p.every(x=>/^\s*(?:\d+[.)]|[-•*])\s+/.test(x)))p=p.map(x=>x.replace(/^\s*(?:\d+[.)]|[-•*])\s+/,''));return validateAnswers(p);}
+ check(!(counts[';']&&counts['|']),'AMBIGUOUS_ANSWERS','Mixed semicolon and pipe separators need an explicit delimiter.');
+ if(counts[';'])return validateAnswers(csv(text,';'),true);if(counts['|'])return validateAnswers(csv(text,'|'),true);
+ if(counts[',']){if(/^\s*"/.test(text))return validateAnswers(csv(text,','),true);if(/^[^,]+,\s*[A-Z](?:\.[A-Z])+\.\s*$/.test(text))return [text];throw new Review('AMBIGUOUS_ANSWERS','Comma-separated answers need CSV quotes or an explicit delimiter.');}
+ return validateAnswers([text],true);
+}
+function csv(text,d){const a=[];let value='',quoted=false,wasQuoted=false,closed=false;const push=()=>{a.push(wasQuoted?value:value.trim());value='';wasQuoted=false;closed=false;};for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){value+='"';i++;}else{quoted=false;closed=true;}}else value+=c;}else if(c===d)push();else if(c==='"'){check(!value.trim()&&!closed,'ANSWER_QUOTES','A quote occurs inside an unquoted answer.');value='';quoted=true;wasQuoted=true;}else if(closed)check(/\s/.test(c),'ANSWER_QUOTES','Unexpected content after a closing quote.');else value+=c;}check(!quoted,'ANSWER_QUOTES','Unclosed quoted answer.');push();return a;}
+function validateAnswers(a,preserve=false){check(a.every(x=>typeof x==='string'),'ANSWER_TYPE','Answer values must be strings.');const out=preserve?a.slice():a.map(x=>x.trim());check(out.every(x=>x.trim()),'EMPTY_ANSWER','Remove empty answer options.');check(new Set(out.map(key)).size===out.length,'DUPLICATE_ANSWERS','Answer options are duplicated.');return out;}
+const HEADER_GROUPS={title:['question name','question title','screening question name','technical name'],question:['question','question text','screening question','screening question text'],type:['question type','field type'],scope:['scope','question scope'],diversity:['diversity','diversity question?'],combined:['diversity scope'],category:['question category','category'],values:['values','values if applicable','answer options','options'],answer:['answer value','dropdown value'],answerOrder:['answer order'],size:['input size','text size'],selection:['selection type'],currency:['currency','currency code'],delimiter:['answer delimiter'],setName:['set name','question set name','screening question set name'],jobAdType:['job ad type'],pictures:['allow pictures'],active:['active','status'],required:['required','mandatory'],visibility:['visibility','which user can see it?'],branch:['branching question','create question branch'],logic:['parentchild logic','parent child logic'],parent:['parent question name'],trigger:['trigger answer'],child:['child question name'],knockout:['knock out','knockout'],reason:['rejection reason'],email:['rejection email template name'],delay:['rejection delay'],};
+const HEADERS=Object.fromEntries(Object.entries(HEADER_GROUPS).flatMap(([k,vs])=>vs.map(v=>[token(v),k])));
+Object.assign(HEADERS,{accessgroupname:'groupName',groupname:'groupName',description:'description',offertemplatename:'templateName',templatename:'templateName',documentpath:'documentPath',filepath:'documentPath',dateformat:'dateFormat',language:'language',availability:'availability',mergefields:'mergeFields',offertokens:'mergeFields',jobspecificquestionsetname:'setName'});
+Object.assign(HEADERS,{rejectionreasonid:'reasonId',rejectionemailsubject:'emailSubject',rejectionemailcontent:'emailContent'});
+Object.assign(HEADERS,{questionposition:'position',assignmentposition:'position',position:'position',recordid:'recordId',questionid:'recordId',ruleaction:'ruleAction',decision:'decision',notes:'notes',comments:'comments',region:'region'});
+Object.assign(HEADERS,{applicationfieldname:'fieldName',fieldname:'fieldName',fieldkind:'fieldKind',applicationfieldkind:'fieldKind',standardfieldid:'standardFieldId',sapsfcandidateprofileapplicationfieldequivalent:'sourceField',candidateprofile:'candidateProfile',offerform:'offerForm',offerapprovalform:'offerForm',newhireform:'newHireForm',candidateprofilerequired:'candidateRequired',offerformrequired:'offerRequired',newhireformrequired:'newHireRequired',reapproval:'reapproval',fieldvalidationtype:'validationType',validationpattern:'validationPattern',valuesdropdownonly:'values',offertemplate:'offerTemplate',orgfields:'sourceOrgFields',otherorgfields:'otherOrgFields',applytoallorgfields:'allOrgFields',communicationtemplatename:'communicationName',templatetype:'templateType',communicationtype:'templateType',emailsubject:'subject',emailbody:'body',emailcontent:'body',bodyformat:'bodyFormat',locale:'locale',defaultlanguage:'defaultLanguage'});
+const INFORMATIONAL=new Set(['decision','notes','comments','region']);
+function disposition(record,implemented,preserved=[]){record.dispositions={};for(const [field,value] of Object.entries(record.data)){const supplied=raw(value).trim()!=='';record.dispositions[field]={raw:value,source:record.cells?.[field]?.cell||null,status:!supplied?'preserved_unspecified':INFORMATIONAL.has(field)?'ignored_established_informational_policy':preserved.includes(field)?'preserved':implemented.includes(field)||field.startsWith('org:')?'implemented':'review_required'};check(!supplied||record.dispositions[field].status!=='review_required','UNHANDLED_CONFIGURATION_FIELD','Configuration field '+field+' has no implemented disposition.');}}
+function combinedScope(d,sheetHint,policy){if(!raw(d.combined).trim())return;let parts=raw(d.combined).split(/[|;\r\n]+/).map(x=>x.trim()).filter(Boolean);let s=parts.map(scope).filter(Boolean),b=parts.filter(x=>['yes','no','true','false'].includes(token(x)));if(parts.length===1&&sheetHint&&b.length===1)s=[sheetHint];check(s.length===1&&b.length===1&&parts.length<=2,'COMBINED_SCOPE_REVIEW','Combined Diversity Scope must explicitly contain one Yes/No and one recognized scope, or a Boolean with an established worksheet scope.');check(!raw(d.scope).trim()||scope(d.scope)===s[0],'CONFLICTING_SCOPE','Combined and separate Scope disagree.');check(!raw(d.diversity).trim()||boolean(d.diversity,'diversity')===boolean(b[0],'diversity'),'CONFLICTING_DIVERSITY','Combined and separate Diversity disagree.');d.scope=s[0];d.diversity=b[0];}
+function diversityValue(d,cell,policy){if(raw(d.diversity).trim())return boolean(d.diversity,'diversity');if(policy.diversityBlankNo===true)return false;if(policy.diversityColorPolicy==='BLACK_BLANK_NO'){check(cell?.fillInfo?.effectiveKnown!==false,'DIVERSITY_CONDITIONAL_FORMAT','Effective conditional fill is unknown; Diversity needs explicit Yes/No.');check(cell?.fillInfo?.rgb==='000000','DIVERSITY_COLOR_REVIEW','Blank Diversity is not proven black by the selected workbook policy.');return false;}return boolean(d.diversity,'diversity');}
+function scope(v){const t=token(v);if(['library','screening','screeningquestions','orgspecific'].includes(t))return 'library';if(['jobspecific','jobspecificquestions','jssq'].includes(t))return 'job_specific';return null;}
+function sheetScope(name){if(token(name).includes('jobspecific'))return 'job_specific';if(/screeningquestions|screeningquestionlibrary/.test(token(name)))return 'library';return null;}
+// Only complete section captions can change how subsequent questions are handled.
+function questionSection(row){
+ const vs=[...new Set(Object.values(row.cells).map(c=>token(c.value)).filter(t=>t&&!['decisionsnotes','notes','it1','it2','it3'].includes(t)))];
+ if(vs.length!==1)return '';
+ const label=vs[0];
+ if(/^(preconfigured|standard)(application)?(screening|jobspecific)?questions?$/.test(label))return 'Standard';
+ if(/^custom(application)?(screening|jobspecific)?questions?$/.test(label))return 'Custom';
+ return '';
+}
+function questionDefaults(record,section,policy){
+ const d=record.data;
+ const apply=(field,value,reason)=>{
+  record.originalQuestion??={...d};
+  (record.decisions??=[]).push({action:'QUESTION_DEFAULT',field,original:d[field]??'',choice:value,reason,source:record.source});
+  d[field]=value;
+ };
+ const empty=x=>!raw(x).trim(),explicit=token(d.category);
+ if(empty(d.category))apply('category',section||'Custom',section?'worksheet section':'blank category');
+ else if(section==='Standard'&&explicit!=='standard')record.categoryConflict=true;
+ if(token(d.category)!=='custom'||record.categoryConflict||record.invalid)return;
+ const sc=scope(d.scope)||record.sheetScope;
+ if(['freetext','text','textbox'].includes(token(d.type))&&empty(d.size)&&['Small','Large'].includes(policy.freeTextSize))
+  apply('size',policy.freeTextSize,'confirmed free text size');
+ if(sc==='library'&&empty(d.diversity)&&empty(d.combined)&&policy.diversityBlankNo===true)
+  apply('diversity','No','confirmed blank diversity');
+ const v=raw(d.values).trim();
+ if(/^yes,\s*no$/i.test(v)&&empty(d.delimiter)&&TYPE_ALIASES[token(d.type)]==='select:single')apply('delimiter','Comma','two exact Yes and No options');
+ if(policy.commaOptions===true&&empty(d.delimiter)&&v.includes(',')&&!/[;|\r\n]/.test(v)&&!v.startsWith('[')&&!v.startsWith('"')&&(TYPE_ALIASES[token(d.type)]?.startsWith('select:')||['dropdown','select'].includes(token(d.type))))
+  apply('delimiter','Comma','confirmed comma list');
+}
+function parseWorkbook(book,policy={}){
+ const model={version:VERSION,objects:[],issues:[],sheets:[],normalizations:[],source:book.path||'',fingerprint:book.fingerprint||hash(book)};
+ const questionRows=[],answerRows=[],setGroups=new Map(),communicationGroups=new Map();
+ const issue=(code,message,source)=>model.issues.push({code,message,source});
+ for(const sheet of book.sheets){
+  if(sheet.name==='Instructions'){model.sheets.push({name:sheet.name,status:'IGNORED_INSTRUCTIONS'});continue;}
+  if(sheet.state&&sheet.state!=='visible'){model.sheets.push({name:sheet.name,status:'IGNORED_HIDDEN'});continue;}
+  model.sheets.push({name:sheet.name,status:'READ'});let map=null,kind=null,table=0,sectionCategory='',previousHeader=null;
+  const rowMap=new Map(sheet.rows.map(r=>[Number(r.r),r]));
+  const merges=(sheet.merges||[]).map(m=>typeof m==='string'?range(m):m);
+  const valueAt=(row,col)=>{let c=row.cells[col];if(c&&raw(c.value)!=='')return c;const n=colNumber(col);const m=merges.find(m=>row.r>=m.r1&&row.r<=m.r2&&n>=m.c1&&n<=m.c2);if(m){const top=rowMap.get(m.r1);const anchor=top&&top.cells[colName(m.c1)];if(anchor)return {...anchor,inheritedFrom:colName(m.c1)+m.r1};}return c||{value:'',raw:''};};
+  for(const row of sheet.rows){
+   const section=questionSection(row);
+   if(section&&(!map||kind==='questions')){sectionCategory=section;previousHeader=null;continue;}
+   const candidate={},dupes=[],headings={};const identify=h=>{if(/^org\s*field\s*:/i.test(h))return 'org:'+h.replace(/^org\s*field\s*:\s*/i,'').replace(/^<+|>+$/g,'').trim();return HEADERS[token(h)];};
+   const columns=new Set([...Object.keys(row.cells),...Object.keys(previousHeader?.cells||{})]);for(const col of columns){const h=raw(valueAt(row,col).value).trim(),above=previousHeader?raw(valueAt(previousHeader,col).value).trim():'';let k=identify(h);if(!k&&above)k=identify(above+' '+h);headings[col]=h||above;
+    if(k){if(candidate[k])dupes.push(k);else candidate[k]=col;}
+   }
+   let next=candidate.fieldName&&candidate.type?'application':(candidate.communicationName||candidate.templateName)&&candidate.templateType&&candidate.subject&&candidate.body?'communication':candidate.groupName?'groups':candidate.templateName&&candidate.documentPath?'templates':candidate.setName&&candidate.title?'sets':candidate.title&&candidate.question&&candidate.type?'questions':candidate.title&&candidate.answer?'answers':null;
+   if(next==='groups'){for(const [k,col] of Object.entries(candidate)){if(!['groupName','description','otherOrgFields','decision','notes','comments'].includes(k)&&!k.startsWith('org:')){delete candidate[k];candidate['org:'+headings[col]]=col;}}}
+   if(next){if(next!=='questions')sectionCategory='';map=candidate;kind=next;table++;if(dupes.length){issue('DUPLICATE_HEADER','Duplicate recognized headings: '+dupes.join(', '),{sheet:sheet.name,row:row.r});model.issues.at(-1).kind=next;map=null;}else for(const [col,h] of Object.entries(headings))if(h&&!Object.values(map).includes(col))map[(next==='groups'?'org:':'unmapped:')+h]=col;previousHeader=null;continue;}
+   if(!map){previousHeader=row;continue;}
+
+   const data={},cells={},source={sheet:sheet.name,row:row.r,table};let invalid=false;
+   for(const [k,col] of Object.entries(map)){const c=valueAt(row,col);data[k]=c.value;cells[k]={cell:col+row.r,raw:c.raw===undefined?c.value:c.raw,inheritedFrom:c.inheritedFrom||null,style:c.style,fill:c.fill,fillInfo:c.fillInfo,dateValue:c.dateValue,numberFormat:c.numberFormat};if(c.formula||c.type==='e'){invalid=true;issue('FORMULA_OR_ERROR_FIELD','Review formula/error at '+col+row.r+'; use reviewed literal values.',source);}if(c.precisionRisk||c.dateValue&&!INFORMATIONAL.has(k)){invalid=true;issue('IDENTIFIER_PRECISION','Numeric precision, date formatting or leading zeros are uncertain at '+col+row.r,source);}}
+   for(const [col,c] of Object.entries(row.cells))if(!Object.values(map).includes(col)&&raw(c.value).trim())data['unmapped:column '+col]=c.value;
+   if(!Object.values(data).some(v=>raw(v).trim()))continue;
+   if(kind==='questions'&&(valueAt(row,map.title).strike===true||valueAt(row,map.question).strike===true)){
+    issue('STRUCK_QUESTION_SKIPPED','Excluded question with a crossed-out name or question text.',source);continue;
+   }
+   if(kind==='sets'&&map.title&&valueAt(row,map.title).strike===true){issue('STRUCK_ASSIGNMENT_SKIPPED','Excluded fully struck question assignment.',source);continue;}
+   if(row.hidden&&!policy.includeHiddenRows){issue('HIDDEN_ROW_POLICY','Hidden/filtered data row requires an explicit import policy.',source);invalid=true;}
+   const record={data,cells,source,invalid,sheetScope:sheetScope(sheet.name)};
+   if(kind==='application'){const o={...record,module:'application_fields',name:raw(data.fieldName)};try{normalizeApplication(o);}catch(e){o.invalid=true;o.validation={code:e.code||'VALIDATION',message:e.message};issue(o.validation.code,o.validation.message,source);}model.objects.push(o);}
+   if(kind==='communication'){const name=raw(data.communicationName||data.templateName);const id=sheet.name+'|'+table+'|'+key(name);let o=communicationGroups.get(id);if(!o){o={...record,module:'communication_templates',name,variants:[],invalid:false};communicationGroups.set(id,o);model.objects.push(o);}o.invalid=o.invalid||record.invalid;o.variants.push(record);}
+   if(kind==='groups'||kind==='templates'){const o={...record,module:kind==='groups'?'access_groups':'offer_templates',name:raw(data[kind==='groups'?'groupName':'templateName'])};try{disposition(o,kind==='groups'?['groupName','description','otherOrgFields']:['templateName','documentPath','language','availability','mergeFields','dateFormat']);check(o.name.trim(),'MISSING_NAME','Configuration name is required.');if(kind==='groups'){check(raw(data.description).trim(),'GROUP_DESCRIPTION','An explicit Access Group description is required.');check(Object.keys(data).some(k=>k.startsWith('org:')),'GROUP_CRITERIA','Supply organization criterion columns; blanks never mean All.');}else{check(raw(data.documentPath).trim(),'DOCUMENT_REQUIRED','Supply the offer template document path.');o.document=(book.documents||[]).find(x=>x.requestedPath===raw(data.documentPath));check(o.document?.status==='VALID','DOCUMENT_REVIEW',o.document?.reason||'Document has not passed local file validation.');check(o.name.length<=400,'OFFER_TEMPLATE_NAME_LIMIT','SAP Academy limits offer template names to 400 characters.');o.mergeFields=raw(data.mergeFields).trim()?answers(data.mergeFields):[];if(Array.isArray(o.document.mergeTokens))check(o.mergeFields.every(t=>o.document.mergeTokens.includes(t)),'MERGE_TOKEN_MISSING','Requested merge fields are missing from the selected document. Tenant token existence still requires independent validation.');}}catch(e){o.invalid=true;o.validation={code:e.code||'VALIDATION',message:e.message};issue(o.validation.code,o.validation.message,source);}model.objects.push(o);}
+   if(kind==='questions'){
+    if(!raw(data.title).trim()&&!raw(data.question).trim()&&!raw(data.type).trim()&&!raw(data.values).trim()&&Object.entries(data).every(([k,v])=>!raw(v).trim()||/^unmapped:(decisions *& *notes|it[123])$/i.test(k)))continue;
+    questionDefaults(record,sectionCategory,policy);
+   }
+   if(kind==='questions'&&!record.categoryConflict&&record.sheetScope==='library'&&!invalid&&(!raw(data.scope).trim()||scope(data.scope)==='library')&&!valueAt(row,map.title).strike&&!valueAt(row,map.question).strike&&raw(data.title).trim()&&raw(data.question).trim()){
+    (model.questionDirectory??=[]).push({name:raw(data.title).trim(),text:raw(data.question),source,recordId:raw(data.recordId).trim(),metadata:{type:data.type,size:data.size,selection:data.selection,values:data.values,delimiter:data.delimiter,category:data.category}});
+   }
+   if(kind==='questions')questionRows.push(record);
+   if(kind==='answers')answerRows.push(record);
+   if(kind==='sets'){
+    if(!raw(data.setName).trim()){issue('SET_GROUP_REVIEW','Question assignment has no set name or valid merged-cell inheritance.',source);continue;}
+    const id=sheet.name+'|'+table+'|'+raw(data.setName);let set=setGroups.get(id);
+    if(!set){set={module:sheetScope(sheet.name)==='job_specific'||scope(data.scope)==='job_specific'?'job_specific_sets':'question_sets',name:raw(data.setName),data:clone(data),source,cells,assignments:[],invalid:false};setGroups.set(id,set);model.objects.push(set);}
+    for(const k of Object.keys(data).filter(k=>k.startsWith('org:')||['jobAdType','pictures','active'].includes(k))){if(raw(data[k]).trim()&&raw(set.data[k]).trim()&&key(data[k])!==key(set.data[k])){set.invalid=true;issue('SET_ROW_CONFLICT','Repeated set-level values disagree for '+k,source);}else if(raw(data[k]).trim())set.data[k]=data[k];}
+    set.invalid=set.invalid||invalid;if(raw(data.title).trim())set.assignments.push(record);
+   }
+  }
+  if(table===0&&sheet.rows.some(r=>Object.values(r.cells).some(c=>raw(c.value).trim())))issue('UNRECOGNIZED_WORKSHEET','No supported table header was found. Review worksheet information; no records were inferred.',{sheet:sheet.name});
+ }
+ const answerIndex=new Map();for(const a of answerRows){if(raw(a.data.scope).trim()&&!scope(a.data.scope)||scope(a.data.scope)&&a.sheetScope&&scope(a.data.scope)!==a.sheetScope){a.invalid=true;a.scopeInvalid=true;issue('INVALID_ANSWER_SCOPE','External answer scope is invalid or conflicts with its worksheet.',a.source);}const s=scope(a.data.scope)||a.sheetScope||'';const k=s+'|'+raw(a.data.title);if(!answerIndex.has(k))answerIndex.set(k,[]);answerIndex.get(k).push(a);}
+ const scopesByTitle=new Map();for(const r of questionRows){let s;try{const d=clone(r.data);combinedScope(d,r.sheetScope,policy);s=scope(d.scope)||r.sheetScope;}catch(_){s=null;}const k=raw(r.data.title);if(!scopesByTitle.has(k))scopesByTitle.set(k,new Set());scopesByTitle.get(k).add(s);}
+ const usedAnswers=new Set();
+ for(const r of questionRows){
+  const d=r.data,q={...r,module:'screening_questions',name:raw(d.title)};
+  try{
+   check(!q.categoryConflict,'CATEGORY_CONFLICT','A preconfigured row cannot be treated as Custom. Check its worksheet section.');
+   if(token(d.category)==='standard'&&r.sheetScope&&q.name.trim()){
+    q.standard=true;q.scope=r.sheetScope;q.module=q.scope==='library'?'screening_questions':'job_specific_questions';q.text=raw(d.question);
+    model.objects.push(q);continue;
+   }
+   disposition(q,['title','question','type','diversity','combined','category','values','size','selection','currency','delimiter','scope']);combinedScope(d,r.sheetScope,policy);
+   const explicit=raw(d.scope).trim()?scope(d.scope):null;check(!raw(d.scope).trim()||explicit,'INVALID_SCOPE','Unknown explicit Scope.');check(!explicit||!r.sheetScope||explicit===r.sheetScope,'CONFLICTING_SCOPE','Scope column conflicts with worksheet scope.');q.scope=explicit||r.sheetScope;check(q.scope,'INVALID_SCOPE','Add an explicit Scope column or an established scope worksheet name.');q.module=q.scope==='library'?'screening_questions':'job_specific_questions';
+   check(q.name.trim()&&raw(d.question).trim(),'INCOMPLETE_QUESTION','Question technical name and text are required.');
+   check(['standard','custom'].includes(token(d.category)),'CATEGORY_REVIEW','Question Category must be Custom or Standard. Received '+(raw(d.category).trim()||'[blank]')+'. Check the category header and value on this row.');q.standard=token(d.category)==='standard';
+   check(raw(d.type).trim(),'QUESTION_TYPE_REVIEW','Field Type is blank at '+(q.cells.type?.cell||'this row')+'. Fill in the intended Field Type in Excel. This row stays under review.');
+   const t=questionType(d.type,d.size,d.selection);Object.assign(q,t);q.text=raw(d.question);check(q.standard||!/[<>;]/.test(q.text),'QUESTION_TEXT_CHARACTER','SAP Academy disallows <, > and semicolon in custom question text. Content was preserved for review.');
+   if(q.scope==='library')q.diversity=diversityValue(d,r.cells.diversity,policy);
+   else {check(!raw(d.diversity).trim()||boolean(d.diversity)===false,'JSSQ_DIVERSITY_UNSUPPORTED','Job-Specific Questions do not expose Diversity.');q.diversity=false;}
+   check(!answerRows.some(a=>a.scopeInvalid&&raw(a.data.title)===q.name),'INVALID_ANSWER_SCOPE','Related external answers have invalid Scope.');let a=answers(d.values,d.delimiter),ext=answerIndex.get(q.scope+'|'+q.name)||[];
+   const unscoped=answerIndex.get('|'+q.name)||[];if(unscoped.length){check(scopesByTitle.get(q.name).size===1,'ANSWER_SCOPE_REVIEW','External answers collide across question scopes. Add Scope.');ext=ext.concat(unscoped);}
+   if(ext.length){for(const x of ext)disposition(x,['title','scope','answer','answerOrder']);check(ext.every(x=>!x.invalid),'ANSWER_SOURCE_INVALID','An external answer row contains an invalid value.');const ordered=ext.some(x=>raw(x.data.answerOrder).trim());if(ordered){check(ext.every(x=>/^\d+$/.test(raw(x.data.answerOrder))),'ANSWER_ORDER','Provide a numeric order on every external answer row.');ext.sort((a,b)=>Number(a.data.answerOrder)-Number(b.data.answerOrder));check(new Set(ext.map(x=>raw(x.data.answerOrder))).size===ext.length,'ANSWER_ORDER','Duplicate external answer order.');}const values=validateAnswers(ext.map(x=>raw(x.data.answer)),true);check(!a.length||stable(a)===stable(values),'ANSWER_CONFLICT','Inline and external answer values or ordering disagree.');a=values;ext.forEach(x=>usedAnswers.add(x));q.answerSources=ext.map(x=>x.source);}
+   check(q.type==='select'||!raw(d.delimiter).trim(),'UNSUPPORTED_DELIMITER','An answer delimiter is not applicable to this question type.');q.answers=a;if(q.type==='select')check(a.length>=2,'MISSING_ANSWER_OPTIONS','Dropdown needs at least two ordered options after external answer resolution.');
+   if(q.type==='currency'){check(!ext.length,'UNSUPPORTED_ANSWERS','Currency cannot consume external answer-option rows.');const codes=[q.currency,raw(d.currency).trim()?currency(d.currency):null,raw(d.values).trim()?currency(d.values):null].filter(Boolean);check(codes.length,'CURRENCY_REVIEW','Supply a supported currency code.');check(new Set(codes).size===1,'CURRENCY_CONFLICT','Question type, Currency and Values columns specify conflicting currencies.');q.currency=codes[0];q.answers=[];if(raw(d.values).trim())q.dispositions.values.status='implemented_currency_code';}
+   else {check(!raw(d.currency).trim(),'UNSUPPORTED_CURRENCY','Currency is supplied for a non-currency question.');if(q.type==='radio'){check(!a.length||stable(a.map(token))===stable(['yes','no']),'UNSUPPORTED_ANSWERS','Yes/No questions support only the fixed ordered answers Yes; No.');q.fixedAnswers=['Yes','No'];q.answers=[];if(a.length)q.dispositions.values.status='implemented_fixed_yes_no_policy';}else if(q.type==='checkbox'){check(!a.length||stable(a)===stable(['Confirmed']),'UNSUPPORTED_ANSWERS','Checkbox supports only the verified fixed Confirmed option.');q.fixedAnswers=['Confirmed'];q.answers=[];}else if(q.type!=='select')check(!a.length,'UNSUPPORTED_ANSWERS','Answer options are not applicable to '+q.type+'.');}
+   check(q.name.length<=100,'FIELD_LENGTH','Question name at '+(q.cells.title?.cell||'this row')+' is '+q.name.length+' characters. Maximum 100. Use a reviewed short name and align all set references. Keep the full wording in the question text.');
+   check(q.text.length<=1440&&q.answers.every(a=>a.length<=300),'FIELD_LENGTH','Question text limit is 1440 characters and each answer limit is 300. No text was shortened.');
+   model.normalizations.push({source:r.source,raw:d.type,normalized:{type:q.type,inputSize:q.inputSize,selection:q.selection,currency:q.currency},rule:'shared-alias-registry',confidence:'deterministic',outcome:'RESOLVED'});
+  }catch(e){q.invalid=true;if(q.dispositions)for(const v of Object.values(q.dispositions))if(raw(v.raw).trim()&&v.status!=='ignored_established_informational_policy')v.status='review_required';issue(e.code||'VALIDATION',e.message,r.source);q.validation={code:e.code||'VALIDATION',message:e.message};}
+  model.objects.push(q);
+ }
+ for(const a of answerRows)if(!usedAnswers.has(a))issue('ORPHAN_ANSWERS','External answer was not associated with one valid scoped question.',a.source);
+ for(const o of communicationGroups.values()){try{normalizeCommunication(o);}catch(e){o.invalid=true;o.validation={code:e.code||'VALIDATION',message:e.message};issue(o.validation.code,o.validation.message,o.source);}}
+ const identities=new Map();for(const o of model.objects){const k=o.module+'|'+key(o.name);if(!identities.has(k))identities.set(k,[]);identities.get(k).push(o);}
+ for(const os of identities.values())if(os.length>1)for(const o of os){o.invalid=true;o.validation={code:'DUPLICATE_WORKBOOK_IDENTITY',message:'Multiple configuration objects have the same scoped identity.'};issue(o.validation.code,o.validation.message,o.source);}
+ model.objects.forEach((o,i)=>o.key=o.module+':'+i+':'+hash([o.module,o.name,o.source]));return model;
+}
+function colNumber(s){let n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n;}
+function colName(n){let s='';for(;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;}
+function range(s){const m=s.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);check(m,'MERGE_RANGE','Invalid merged range.');return {c1:colNumber(m[1]),r1:+m[2],c2:colNumber(m[3]),r2:+m[4]};}
+root.SRUniversal={parseWorkbook,answers,questionType,token};})(globalThis);
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), U=window.SRUniversal, el=(tag,t)=>{const x=document.createElement(tag);if(t!=null)x.textContent=t;return x};
+const get=(r,n)=>Array.from(r.getElementsByTagNameNS('*',n));
+async function load(file){
+ const fail=msg=>{throw Error(msg)};
+ if(!file.name.toLowerCase().endsWith('.xlsx')||file.size>26214400)fail('Select an unencrypted .xlsx workbook of at most 25 MB.');
+ const buf=await file.arrayBuffer(),v=new DataView(buf),u=i=>v.getUint32(i,true),s=i=>v.getUint16(i,true),dec=new TextDecoder();
+ let e=buf.byteLength-22;while(e>=Math.max(0,buf.byteLength-65557)&&u(e)!==0x06054b50)e--;
+ if(e<0||u(e)!==0x06054b50)fail('The file is not a readable Excel archive. Save a fresh .xlsx copy.');
+ let p=u(e+16),index=new Map(),total=0;
+ for(let j=0;j<s(e+10);j++){
+  if(u(p)!==0x02014b50)fail('Invalid archive directory.');
+  let n=s(p+28),name=dec.decode(new Uint8Array(buf,p+46,n));
+  if(index.has(name))fail('Duplicate workbook entries.');
+  index.set(name,{size:u(p+24),packed:u(p+20),offset:u(p+42),format:s(p+10)});
+  p+=46+n+s(p+30)+s(p+32);
+ }
+ async function xml(name){
+  const entry=index.get(name);if(!entry)fail('Missing workbook component '+name);
+  const {size,packed,offset,format}=entry;
+  if(size>30000000||(total+=size)>60000000||![0,8].includes(format)||u(offset)!==0x04034b50)fail('Unsupported or oversized workbook component. Try a smaller copy.');
+  let pos=offset+30+s(offset+26)+s(offset+28),stream=new Blob([new Uint8Array(buf,pos,packed)]).stream();
+  if(format===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),bytes=new Uint8Array(size);let at=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;if(at+value.length>size){await reader.cancel();fail('Workbook size mismatch.')}bytes.set(value,at);at+=value.length}
+  const text=dec.decode(bytes);if(at!==size||/<!DOCTYPE/i.test(text))fail('Unsupported XML.');
+  let doc=new DOMParser().parseFromString(text,'application/xml');if(get(doc,'parsererror').length)fail('Invalid workbook XML.');return doc;
+ }
+ const wb=await xml('xl/workbook.xml'), rels=get(await xml('xl/_rels/workbook.xml.rels'),'Relationship'),text=r=>get(r,'t').map(n=>n.textContent).join(''),shared=index.has('xl/sharedStrings.xml')?get(await xml('xl/sharedStrings.xml'),'si').map(text):[];
+ const styles=index.has('xl/styles.xml')?await xml('xl/styles.xml'):null;
+ const kids=(parent,tag)=>parent?get(parent,tag):[];
+ const struck=n=>!!n&&!['false','0','off'].includes(n.getAttribute('val'));
+ const fonts=kids(kids(styles,'fonts')[0],'font').map(f=>struck(get(f,'strike')[0]));
+ const xfs=kids(kids(styles,'cellXfs')[0],'xf').map(x=>x.getAttribute('applyFont')!=='0'&&fonts[Number(x.getAttribute('fontId'))]===true);
+ let sheets=[];
+ for(const sh of get(wb,'sheet')){
+  let name=sh.getAttribute('name'),key=U.token(name);
+  if(!['screeningquestions','jobspecificquestions'].includes(key)||['hidden','veryHidden'].includes(sh.getAttribute('state')))continue;
+  const id=sh.getAttribute('r:id')||Array.from(sh.attributes).find(a=>a.localName==='id')?.value;
+  const link=rels.find(r=>r.getAttribute('Id')===id&&r.getAttribute('TargetMode')!=='External');
+  if(!link)fail('Missing worksheet relationship.');
+  const path=link.getAttribute('Target').replace(/^\//,'').replace(/^\.\//,'');
+  if(!/^(xl\/)?worksheets\/[\w.-]+\.xml$/.test(path))fail('Unsupported worksheet path.');
+  const doc=await xml(path.startsWith('xl/')?path:'xl/'+path);
+  const rows=[],merges=get(doc,'mergeCell').map(n=>n.getAttribute('ref'));
+  for(const row of get(doc,'row')){
+   const cells={};
+   for(const c of get(row,'c')){
+    const ref=c.getAttribute('r'),col=ref?.match(/^[A-Z]+/)?.[0];if(!col)continue;
+    const type=c.getAttribute('t'),v=get(c,'v')[0]?.textContent||'',formula=get(c,'f').length>0;
+    const value=type==='s'?(shared[Number(v)]??''):type==='inlineStr'?text(c):v;
+    if(value||formula||type==='e')cells[col]={value,formula,type,strike:!!xfs[Number(c.getAttribute('s')||row.getAttribute('s')||0)]};
+   }
+   if(Object.keys(cells).length)rows.push({r:Number(row.getAttribute('r')),hidden:['true','1'].includes(row.getAttribute('hidden')),cells});
+  }
+  sheets.push({name,rows,merges})
+ }
+ if(!sheets.length)fail('No visible Screening Questions or Job Specific Questions sheet found.');
+ return {sheets};
+}
+function inspect(q){
+ const d=q.data,screen=q.module==='screening_questions',issues=[],has=x=>String(x??'').trim()!=='',tok=U.token;
+ function add(k,msg){issues.push([q.cells[k]?.cell||({category:'Question Category',size:'Input Size',diversity:'Diversity Question?',type:'Field Type',delimiter:'Answer Delimiter',values:'Values',title:'Name',question:'Question'}[k]||k),msg])}
+ const cat=tok(d.category),defaults=(q.decisions||[]).filter(d=>d.action==='QUESTION_DEFAULT').map(d=>d.field+' → '+d.choice).join(' · ');
+ if(q.standard&&!q.invalid)return {name:q.name,row:q.source.row,issues,standard:true,defaults};
+ if(q.categoryConflict||q.validation?.code==='CATEGORY_CONFLICT'||!['custom','standard'].includes(cat)){
+   add('category',q.validation?.message||'Check the category and section.');
+   return {name:q.name,row:q.source.row,issues,defaults,standard:false};
+ }
+ if(!has(d.title))add('title','Enter the technical question name.');
+ if(!has(d.question))add('question','Enter the question text.');
+
+ if(!has(d.type))add('type','Choose the actual field type. An ordinary blank does not inherit the previous row.');
+ else try{U.questionType(d.type,d.size,d.selection)}catch(e){add(e.code.includes('SIZE')?'size':'type',e.message)}
+ if(screen&&!has(d.combined)&&!['yes','no','true','false'].includes(tok(d.diversity)))add('diversity','Confirm Yes or No.');
+ if(has(d.values))try{U.answers(d.values,d.delimiter)}catch(e){add('values',e.message+(e.code==='AMBIGUOUS_ANSWERS'?' Use Answer Delimiter = Comma only if appropriate.':''))}
+ if(q.name.length>100)add('title','Name has '+q.name.length+' characters. DEV8 permits 100. Check all set references before renaming.');
+ if(String(d.question||'').length>1440)add('question','Text exceeds 1,440 characters.');
+ if(cat!=='standard'&&/[<>;]/.test(d.question||''))add('question','Check <, > or semicolon in the custom wording.');
+ if(q.validation&&!['CATEGORY_REVIEW','FIELD_LENGTH','QUESTION_TEXT_CHARACTER','AMBIGUOUS_ANSWERS','INPUT_SIZE_REVIEW','QUESTION_TYPE_REVIEW','BOOLEAN_REVIEW'].includes(q.validation.code))add(q.validation.code,q.validation.message);
+ if(q.invalid&&!issues.length)add(q.validation?.code||'Review',q.validation?.message||'Check for hidden rows, formulas or unsupported cells.');
+ return {name:q.name,row:q.source.row,issues,defaults,standard:cat==='standard'}
+}
+let data=[],selectedFile=null;
+function draw(){
+ const dest=$('results');dest.replaceChildren();
+ for(const x of data){
+  const box=el('section');dest.append(box);box.append(el('h2',x.name));
+  let rows=x.rows,need=rows.filter(q=>q.issues.length),skips=rows.filter(q=>!q.issues.length&&q.standard);
+  box.append(el('p',rows.length?rows.length+' rows · '+need.length+' need review · '+skips.length+' standard rows skipped · '+(rows.length-need.length-skips.length)+' with no detected issue':'No recognized question rows. Verify the name, question and field type headers.'));
+  for(const note of x.notes)box.append(el('p',note));
+  const selected=$('only').checked?need:rows;
+  if(!selected.length)continue;
+  const table=el('table'),tr=el('tr');box.append(table);table.append(tr);for(const h of ['Row','Question name','Checks'])tr.append(el('th',h));
+  for(const q of selected){
+   const row=el('tr'),cell=el('td');table.append(row);row.append(el('td',q.row),el('td',q.name||'(blank)'),cell);
+   for(const [k,msg] of q.issues){const a=el('div');a.append(el('strong',k+'  '),document.createTextNode(msg));cell.append(a)}
+   if(!q.issues.length)cell.textContent=q.standard?'Standard · protected':'No local issue detected';
+   if(q.defaults)cell.append(el('div',q.defaults));
+  }
+ }
+}
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;selectedFile=file;$('commas').disabled=true;
+ $('file').disabled=true;$('msg').textContent='Checking locally…';$('toolbar').hidden=true;$('results').replaceChildren();
+ try{
+  const book=await load(file),model=U.parseWorkbook(book,{diversityBlankNo:true,freeTextSize:'Small',commaOptions:$('commas').checked,diversityColorPolicy:'STRICT'});
+  data=book.sheets.map(s=>({name:s.name,rows:model.objects.filter(o=>o.source.sheet===s.name&&['screening_questions','job_specific_questions'].includes(o.module)).map(inspect),notes:model.issues.filter(i=>i.source?.sheet===s.name&&['STRUCK_QUESTION_SKIPPED','FORMULA_OR_ERROR_FIELD','HIDDEN_ROW_POLICY','UNRECOGNIZED_WORKSHEET','DUPLICATE_HEADER'].includes(i.code)).map(i=>'Row '+(i.source.row||'—')+' · '+i.message)}));
+  $('msg').textContent='Checked '+data.length+' visible question sheet'+(data.length===1?' only. Check the other tab name or visibility.':'s. Review the findings below.');$('toolbar').hidden=false;draw()
+ }catch(err){$('msg').textContent='Cannot check this copy. '+err.message}
+ finally{$('commas').disabled=false;$('file').disabled=false;$('file').value=''}
+};
+$('commas').onchange=()=>selectedFile&&$('file').onchange({target:{files:[selectedFile]}});$('only').onchange=draw;$('print').onclick=()=>window.print();
+</script></html>

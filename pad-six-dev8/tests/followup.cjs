@@ -1,0 +1,33 @@
+const path=require('node:path'),fs=require('node:fs'),os=require('node:os'),assert=require('node:assert/strict'),cp=require('node:child_process');
+const F=require('./synthetic-server.cjs'),{fake,config}=require('./six-fixture.cjs'),U=require('../src/universal.js');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'test-sets7-')),s=fake(1000);
+const run=mode=>cp.execFileSync(process.env.SR_TEST_PWSH||'pwsh',['-NoProfile','-NonInteractive','-File',path.join(__dirname,'followup.ps1'),dir,mode],{stdio:'inherit'});
+const read=k=>JSON.parse(fs.readFileSync(path.join(dir,k+'.json'),'utf8')),save=(k,v)=>fs.writeFileSync(path.join(dir,k+'.json'),JSON.stringify(v));
+(async()=>{try{
+ run('init');
+ s.request=async q=>s.handle(q);
+ const settings={...config(),localPreflight:true};
+ const seed=await F.drive(U,F.frame(read('initial'),settings),s);
+ assert.equal(seed.outcomes.filter(x=>x.status==='CREATED_VERIFIED').length,6,JSON.stringify(seed.outcomes.map(o=>o.code)));
+ const ids=s.state.sets.map(x=>x.id);
+ const frame=F.frame(read('changes'),{...settings,mode:'Update'});
+ Object.assign(frame,{version:U.VERSION,runDir:dir,startedAt:new Date().toISOString(),workerId:'fixture'});
+ const first=await F.drive(U,frame,s);
+ assert.equal(first.outcomes.filter(o=>o.status==='UPDATED_VERIFIED').length,2);
+ assert.equal(first.outcomes.filter(o=>o.code==='ASSIGNMENT_ID_MISMATCH').length,4);
+ save('first',first);run('refresh');
+ const next=read('next');assert.equal(next.runId,frame.runId);const log=[];
+ s.request=async q=>{log.push(q);return s.handle(q)};
+ const second=await F.drive(U,next,s,{planOnly:true});
+ assert.equal(second.frame.phase,'APPROVAL');assert.equal(second.frame.plan.ops.length,4);
+ assert(second.frame.plan.ops.every(o=>o.status==='READY'&&o.module==='question_sets'&&o.operation==='UPDATE'),JSON.stringify(second.frame.plan.ops.map(o=>o.code)));
+ assert.equal(log.filter(q=>q.write).length,0);
+ save('review',second.frame);run('review');
+ const backup=fs.mkdtempSync(path.join(os.tmpdir(),'cancel-sets7-'));try{fs.cpSync(dir,backup,{recursive:true});run('No');fs.cpSync(backup,dir,{recursive:true})}finally{fs.rmSync(backup,{recursive:true,force:true})}
+ run('Yes');const approved=await F.drive(U,read('approved'),s);save('completed',approved);run('finish');
+ assert.equal(approved.outcomes.filter(x=>x.status==='UPDATED_VERIFIED').length,4);
+ assert.equal(log.filter(q=>q.write).length,4);
+ assert.deepEqual(s.state.sets.map(x=>x.id),ids);
+ assert(s.state.sets.every(x=>!x.active&&x.questions.length===20&&!x.questions[2].required));
+ console.log('PASS same run, two verified question edits, separate approval for four existing sets, changed-ID rejected, all four updated with 80 assignments and inactive status');
+}finally{fs.rmSync(dir,{recursive:true,force:true});s.clean()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,45 @@
+{
+  "pages": {
+    "DispatchRequest": {
+      "bytes": 60214,
+      "actions": 113,
+      "ps": 3,
+      "longestLiteral": 7212
+    },
+    "LibraryLookupEngine": {
+      "bytes": 60128,
+      "actions": 205,
+      "ps": 6,
+      "longestLiteral": 7212
+    },
+    "Main": {
+      "bytes": 26244,
+      "actions": 91,
+      "ps": 0,
+      "longestLiteral": 7212
+    },
+    "ReportEngine": {
+      "bytes": 48291,
+      "actions": 45,
+      "ps": 1,
+      "longestLiteral": 7212
+    },
+    "RuntimeSetup": {
+      "bytes": 11333,
+      "actions": 73,
+      "ps": 3,
+      "longestLiteral": 3577
+    },
+    "WorkbookReader": {
+      "bytes": 60447,
+      "actions": 38,
+      "ps": 1,
+      "longestLiteral": 7212
+    }
+  },
+  "inlineScripts": 14,
+  "chunks": 10,
+  "bundleBytes": 157811,
+  "bundleSha256": "b03e180e22339977d9095de4c02d8b063d4624805e1a6b8692099cae9d937be4",
+  "files": 14
+}
