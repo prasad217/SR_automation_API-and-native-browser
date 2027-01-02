@@ -9,7 +9,7 @@ pins=json.loads((root/'build/base-pins.json').read_text())
 engine=read('universal.js')+'\n'+read('runtime-bridge.js')
 browser=read('browser-adapter.js')+'\n'+read('library-tail.js')
 cache_id=sha((engine+browser+read('read-batch.js')).encode())
-lib='function ExecuteScript() {\nif(!window.SRUniversal||window.SRUniversal.VERSION!=="1.5.1-dev8.1"||!window.SRBridge||window.__SRBuild!=="'+cache_id+'"){\n'+engine+'\nwindow.__SRBuild="'+cache_id+'";}\n'+browser
+lib='function ExecuteScript() {\nif(!window.SRUniversal||window.SRUniversal.VERSION!=="1.5.1-dev8.2"||!window.SRBridge||window.__SRBuild!=="'+cache_id+'"){\n'+engine+'\nwindow.__SRBuild="'+cache_id+'";}\n'+browser
 assets={}
 manifest={}
 def refresh(s):
@@ -25,6 +25,8 @@ def output(file,b):
  manifest[file]=sha(b)
 for n in sorted(pins,key=lambda n:(2 if n=='LibraryLookupEngine_BootSyncJson.ps1' else int(n.endswith('.ps1') and n!='windows.ps1'),n)):
  s=lib if n=='LibraryLookupEngine.js' else read(n)
+ if n=='windows.ps1':
+  s=s.replace('__MONITOR_FUNCTIONS__',read('run-monitor.ps1')).replace('__RUN_MONITOR_HTML__',read('run-monitor.html')).replace('__APPROVE_RUN_HTML__',read('approve-run.html'))
  s=refresh(s.replace('__READ_GROUPS__',read('read-batch.js')).replace('__CACHE_ID__',cache_id))
  assets[n]=s.replace('\n','\r\n').encode('utf-8-sig' if n.endswith('.ps1') else 'utf-8')
  output('runtime/'+n,assets[n])

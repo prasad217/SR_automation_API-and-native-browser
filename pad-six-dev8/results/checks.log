@@ -1,1 +1,1 @@
-﻿PASS standalone, order, duplicate, missing, truncation, characters, padding, input hash, length, range, partial batch and journal separation
+PASS standalone, order, duplicate, missing, truncation, characters, padding, input hash, length, range, partial batch and journal separation

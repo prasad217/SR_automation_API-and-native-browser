@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(prefix="sr-local-") as folder:
  run(sys.executable,'tests/setup51.py')
  env['SR_DISABLE_WORKER']='1';run('node','tests/host4.cjs')
  env.pop('SR_DISABLE_WORKER');env['SR_TEST_WORKER']='1';run('node','tests/host4.cjs');env.pop('SR_TEST_WORKER')
+ if os.name=='nt':run('node','tests/mixed-identity.cjs')
  run('node','tests/application-selector.cjs')
  run('node','--test','tests/boundaries.cjs','tests/worker-lock.test.cjs','tests/bulk-local.test.cjs')
  run(sys.executable,'tests/regression.py')

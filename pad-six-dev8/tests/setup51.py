@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as temp:
  run(2,'READY',Token=token)
  cold=time.monotonic()-start
  start=time.monotonic();run(0,'READY');warm=time.monotonic()-start
- dest=Path(temp)/'SR_Universal/Runtime/v1.5.1-dev8.1'
+ dest=Path(temp)/'SR_Universal/Runtime/v1.5.1-dev8.2'
  assert calls==(sum(1 for n in ["Main","WorkbookReader","LibraryLookupEngine","DispatchRequest","ReportEngine"] for l in page(n).splitlines() if l.strip().startswith("SET BundleOffset TO "))) and len(list(dest.iterdir()))==14
  for p in dest.iterdir():assert p.read_bytes()==(root/'runtime'/p.name).read_bytes()
  (dest/'windows.ps1').write_bytes(b'test conflict')

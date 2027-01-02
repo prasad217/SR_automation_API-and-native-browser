@@ -13,14 +13,14 @@
       "longestLiteral": 7212
     },
     "Main": {
-      "bytes": 26244,
+      "bytes": 25911,
       "actions": 91,
       "ps": 0,
       "longestLiteral": 7212
     },
     "ReportEngine": {
-      "bytes": 48291,
-      "actions": 45,
+      "bytes": 56081,
+      "actions": 48,
       "ps": 1,
       "longestLiteral": 7212
     },
@@ -38,8 +38,8 @@
     }
   },
   "inlineScripts": 15,
-  "chunks": 10,
-  "bundleBytes": 157811,
-  "bundleSha256": "b03e180e22339977d9095de4c02d8b063d4624805e1a6b8692099cae9d937be4",
+  "chunks": 11,
+  "bundleBytes": 163580,
+  "bundleSha256": "2d5908a1df2339bf23edf6b78b16d693de6d57420bd2fa54b9a4f1f9f81ce9b4",
   "files": 14
 }

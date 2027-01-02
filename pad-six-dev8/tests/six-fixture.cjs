@@ -14,7 +14,7 @@ function fake(count=1000){
 }
 async function run(s,opts={}){
  const tick=f=>B.tick(f,opts.engine||U);B.clear();
- let f=F.frame(opts.workbook||book(opts),{...config(),...(opts.settings||{})});f.version='1.5.1-dev8.1';
+ let f=F.frame(opts.workbook||book(opts),{...config(),...(opts.settings||{})});f.version='1.5.1-dev8.2';
  const outcomes=[],logs=[],plan=[];let prompts=0,bytes=0,batched=0,external=0,cycles=0;
  const dispatch=q=>{logs.push(q);const v=opts.intercept?.(q,s)??s.handle(q);return v.drop?{status:0,body:{}}:v;};
  for(;cycles<160;){

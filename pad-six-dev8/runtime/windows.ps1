@@ -383,7 +383,7 @@ function Invoke-SRBootstrap {
         if($picker.ShowDialog() -ne 'OK'){return @{status='CANCELLED'}}
         $frame=Read-SRHead $picker.FileName
         if(@($frame.settings.modules|Where-Object{$_ -notin @('screening_questions','job_specific_questions','question_sets','job_specific_sets','access_groups','offer_templates','application_fields','communication_templates')}).Count){throw 'This checkpoint contains a module outside the current product scope. Use the preserved historical runtime.'}
-        if($frame.version -ne '1.5.1-dev8.1'){throw 'Checkpoint runtime version differs.'}
+        if($frame.version -ne '1.5.1-dev8.2'){throw 'Checkpoint runtime version differs.'}
         if($frame.phase -eq 'COMPLETE'){throw 'This run is already complete. Its reports remain available.'}
         $frame.runDir=[IO.Path]::GetDirectoryName($picker.FileName)
         Set-SRProperty $frame 'workerId' ([Guid]::NewGuid().ToString('N'))
@@ -398,7 +398,7 @@ function Invoke-SRBootstrap {
     $settings=Show-SRSettings $book;if(!$settings){return @{status='CANCELLED'}};if($settings.modules -contains 'offer_templates'){$book.documents=Get-SRWorkbookDocuments $book}
     $runId=[DateTime]::Now.ToString('yyyyMMdd_HHmmss')+'_'+[Guid]::NewGuid().ToString('N').Substring(0,8)
     $runDir=Join-Path $env:LOCALAPPDATA ('SR_Universal\Runs\'+$runId);[void][IO.Directory]::CreateDirectory($runDir)
-    $frame=@{version='1.5.1-dev8.1';runId=$runId;runDir=$runDir;phase='DISCOVER';settings=$settings;workbook=$book;trace=@();cursor=0;reconcile=$false;approvedFingerprint='';startedAt=[DateTime]::UtcNow.ToString('o')}
+    $frame=@{version='1.5.1-dev8.2';runId=$runId;runDir=$runDir;phase='DISCOVER';settings=$settings;workbook=$book;trace=@();cursor=0;reconcile=$false;approvedFingerprint='';startedAt=[DateTime]::UtcNow.ToString('o')}
     Save-SRCheckpoint $frame
     Add-SRJournal $runDir @{at=[DateTime]::UtcNow.ToString('o');event='RUN_STARTED';workbookMs=$book.parseMilliseconds;worksheetCount=@($book.sheets).Count;workbookHash=$book.fingerprint;settings=$settings}
     return @{status='READY';runDir=$frame.runDir;targetUrl=if(@($frame.settings.modules|Where-Object{$_ -in @('screening_questions','job_specific_questions','question_sets')}).Count){'https://www.smartrecruiters.com/settings/screening-questions/library'}elseif($frame.settings.modules -contains 'access_groups'){'https://www.smartrecruiters.com/settings/permissions/access-groups'}elseif($frame.settings.modules -contains 'application_fields'){'https://www.smartrecruiters.com/settings/configuration/application-fields'}elseif($frame.settings.modules -contains 'communication_templates'){'https://www.smartrecruiters.com/settings/templates/communication-templates'}else{'https://www.smartrecruiters.com/settings/'};frameB64=(ConvertTo-SRB64 (Get-SRCompact $frame))}
@@ -588,7 +588,109 @@ function Send-SRDirectResponse($Stream,[int]$Status,[string]$Type,[string]$Body)
     $h=[Text.Encoding]::ASCII.GetBytes($headers);$Stream.Write($h,0,$h.Length);$Stream.Write($bytes,0,$bytes.Length);$Stream.Flush()
 }
 
-function Show-SRResolution($Data){
+# This page is a local, read-only view. All decisions still go through the one-time
+# loopback listener with the exact origin, route, expiry and explicit user input.
+function Initialize-SRMonitor($Frame){
+ $dir=$Frame.runDir
+ $html=@'
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Running · Config Studio</title>
+<link rel="icon" id="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#f5f6f8;font:16px/1.55 system-ui}main{max-width:1050px;margin:6vh auto;padding:0 26px}header,.split,nav{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:center}header{border-bottom:1px solid #414348;padding-bottom:18px}small,header span,#meta,time,footer{color:#b5b8c1}strong{color:#ffcf22;font-weight:650}h1{font-size:clamp(25px,4vw,40px);line-height:1.2;margin:16px 0 8px}section{margin:30px 0;padding:26px;background:#202125;border:1px solid #373940;border-radius:14px;border-top:4px solid #e6b638}section[data-kind=wait]{border-top-color:#ffa564}section[data-kind=done]{border-top-color:#65d7ae}section[data-kind=error]{border-top-color:#f38989}p{overflow-wrap:anywhere}time{font-variant-numeric:tabular-nums}a{color:#ffda63;font-weight:600}#act{background:#ffd331;color:#181819;text-decoration:none;border-radius:7px;padding:12px 18px}nav{justify-content:flex-start;margin-top:24px}#stale{color:#ffcd9b}li{padding:8px 0;display:flex;gap:20px;border-bottom:1px solid #333}li time{min-width:90px}ul{padding:0}h2{font-size:19px}footer{font-size:14px}[hidden]{display:none!important}
+</style></head>
+<body><main><header><strong>Config Automation Studio</strong><span id="run"></span><time id="elapsed"></time></header>
+<p id="meta"></p>
+<section id="panel"><div class="split"><strong id="badge">CONNECTING</strong><time id="age"></time></div>
+<h1 id="stage" role="status">Reading run status…</h1><p id="detail"></p>
+<p id="stale"></p><nav><a id="act" hidden>Review</a><a id="report" target="details" href="dashboard.html" hidden>View report</a><a id="timing" target="details" href="timing.html" hidden>View timings</a></nav>
+</section>
+<iframe title="Run details" name="details" id="details" hidden style="width:100%;height:65vh;border:0"></iframe><h2>Recent activity</h2><ul id="events"></ul>
+<footer>Live updates come from this run folder. Return here after reviewing a decision. Closing this tab does not stop PAD. Reopen run.html to continue checking progress.</footer>
+</main><script>
+const $=id=>document.getElementById(id),duration=n=>{const s=Math.max(0,Math.floor(n/1000));return Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'};
+let last='',state=null,timer;
+for(const k of ['timing','report'])$(k).onclick=()=>{$('details').hidden=false};
+function tick(){
+ if(!state)return;
+ const age=Date.now()-Date.parse(state.at);
+ $('age').textContent=state.end?'Last update '+new Date(state.at).toLocaleTimeString():'Last update '+duration(age)+' ago';
+ $('elapsed').textContent=duration((state.end?Date.parse(state.at):Date.now())-Date.parse(state.start))+' elapsed';
+ const expired=state.until&&Date.now()>=Date.parse(state.until);
+ $('stale').textContent=expired?'Review window elapsed. Check PAD before restarting.':state.until?'Review closes in '+duration(Date.parse(state.until)-Date.now()):age>90000&&!state.end?'No recent update. Check the current PAD action before restarting.':'';
+ if(expired)$('act').hidden=true;
+}
+window.srStatus=b64=>{
+ const s=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));
+ if(last===s.at)return;
+ state=s;last=s.at;
+ $('run').textContent=s.run;$('meta').textContent=s.meta;
+ $('panel').dataset.kind=s.kind;
+ const label={wait:'Action needed',done:'Finished',error:'Check run',active:'Running'}[s.kind];
+ document.title=(s.kind==='wait'?'● ':'')+label+' · '+s.stage;
+ $('icon').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="'+({wait:'#ff752f',active:'#ffcf22',done:'#65d7ae',error:'#ff5555'}[s.kind])+'"/></svg>');
+ $('badge').textContent=label.toUpperCase();$('stage').textContent=s.stage;$('detail').textContent=s.detail;
+ $('report').hidden=!s.report;$('timing').hidden=!s.timing;
+ $('act').hidden=true;$('act').removeAttribute('href');
+ if(s.kind==='wait'&&/^http:\/\/127\.0\.0\.1:\d+\/run\/[a-f0-9]{32}$/.test(s.link)){$('act').href=s.link;$('act').textContent=s.action;$('act').hidden=false}
+ $('events').replaceChildren();
+ for(const e of s.events){const li=document.createElement('li'),t=document.createElement('time');t.textContent=new Date(e.at).toLocaleTimeString();li.append(t,document.createTextNode(e.stage));$('events').append(li)}
+ tick();
+};
+function poll(){
+ clearTimeout(timer);
+ const script=document.createElement('script');script.src='run-state.js?v='+Date.now();
+ script.onload=script.onerror=()=>{script.remove();tick();timer=setTimeout(poll,2000)};document.head.append(script);
+}
+window.addEventListener('pageshow',()=>{last='';$('act').hidden=true;poll()});
+</script></body></html>
+
+'@
+ $api=if($Frame.settings.publicApi){'API '+(Get-SRApiIdentifier $Frame.settings)}else{''}
+ $browser=if($Frame.settings.internalApproved){'Browser '+$(if($Frame.settings.tenantId){$Frame.settings.tenantId}else{$Frame.settings.target.label})}else{''}
+ $meta=(@($Frame.settings.mode,$api,$browser,($Frame.settings.modules -join ', '),($Frame.settings.policy.studio -join ', '))|Where-Object{$_}) -join '  /  '
+ $info=@{run=$Frame.runId;start=[datetime]::UtcNow.ToString('o');meta=$meta}
+ Write-SRAtomic (Join-Path $dir 'run-info.json') (ConvertTo-Json -InputObject $info -Compress)
+ Write-SRAtomic (Join-Path $dir 'run.html') $html
+ Set-SRRunStatus $dir 'ATTACH_CHROME' 'Connecting to the selected Chrome tab. No workbook rows have been read yet.'
+}
+function Set-SRRunStatus($Directory,[string]$Stage,[string]$Detail='',[string]$Link='',[string]$Until=''){
+ $infoPath=Join-Path $Directory 'run-info.json'
+ if(![IO.File]::Exists($infoPath)){return}
+ try{
+  $info=[IO.File]::ReadAllText($infoPath)|ConvertFrom-Json
+  $labels=@{ATTACH_CHROME='Connecting to Chrome';READ_WORKBOOK='Reading workbook';PREPARE_FRAME='Preparing workbook data';FRAME_READY='Sending data to the browser';UPLOAD='Transferring workbook data';RECEIVE='Receiving browser results';PROCESS_TICK='Validating results';REQUEST='Preparing next request';CONTINUE='Continuing the plan';REQUEST_RECEIPT='Checking response';DISPATCH_REQUEST='Running browser request';PUBLIC_READ='Reading public API';PUBLIC_WRITE='Sending approved API change';RESOLVE='Workbook choices needed';APPROVAL='Review changes before saving';RESUMING='Processing your decision';ERROR='Processing stopped';CANCELLED='Cancelled'}
+  $title=if($labels[$Stage]){$labels[$Stage]}else{$Stage}
+  $kind=if($Link){'wait'}elseif($Stage -match '^(ERROR|HALTED|CANCELLED|CHECK WORKBOOK)'){'error'}elseif($Stage -match '^(COMPLETE|ANALYSIS ONLY|NO WRITES|FINISHED /)'){'done'}else{'active'}
+  $now=[datetime]::UtcNow.ToString('o')
+  $dest=Join-Path $Directory 'run-state.js'
+  $history=@()
+  if($Stage -ne 'ATTACH_CHROME' -and [IO.File]::Exists($dest)){
+   try{
+    $line=[IO.File]::ReadAllText($dest)
+    if($line -cmatch "^window.srStatus\('([A-Za-z0-9+/=]+)'\);$"){$history=@((ConvertFrom-SRB64 $Matches[1]).events|Select-Object -First 6)}
+   }catch{}
+  }
+  if($history.Count -and $history[0].stage -eq $title){$history=@($history|Select-Object -Skip 1)}
+  $info|Add-Member -NotePropertyMembers @{stage=$title;at=$now;detail=$Detail;kind=$kind;end=($kind -in @('done','error'));link=$Link;until=$Until;action=$(if($Stage -eq 'APPROVAL'){'Review plan'}else{'Resolve choices'});events=(@(@{stage=$title;at=$now})+$history);report=[IO.File]::Exists((Join-Path $Directory 'dashboard.html'));timing=[IO.File]::Exists((Join-Path $Directory 'timing.html'))}
+  $js="window.srStatus('"+(ConvertTo-SRB64 $info)+"');"
+  for($i=0;$i -lt 8;$i++){
+   try{Write-SRAtomic $dest $js;return}catch [IO.IOException]{Start-Sleep -Milliseconds 60}
+  }
+  throw 'Run status file unavailable.'
+ }catch{
+  if($Link -or $Stage -eq 'ATTACH_CHROME'){throw 'Unable to publish the local review page. No approval was recorded.'}
+ }
+}
+function Confirm-StudioPlan([string]$Message,$Directory,$Plan){
+ $rows=@(foreach($op in $Plan.ops){@{module=[string]$op.module;name=[string]$op.name;operation=[string]$op.operation;status=[string]$op.status}})
+ $approval=@{message=$Message;rows=$rows;token=[guid]::NewGuid().ToString('N')}
+ $answer=Show-SRResolution $approval $Directory -Approval
+ return ($null -ne $answer -and $answer.approve -eq $true)
+}
+
+function Show-SRResolution($Data,$Directory,[switch]$Approval){
     $listener=$null
     $page=@'
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Resolve workbook references</title>
@@ -641,20 +743,51 @@ async function send(cancel){
  by('apply').disabled=by('cancel').disabled=true;
  try{const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cancel,choices:fields.map(x=>x.s.value)})});
  if(!r.ok)throw Error('Selection rejected. Check the choices.');
- document.querySelector('main').hidden=true;by('status').textContent=cancel?'Run cancelled.':'Returned to PAD. Check the plan before approving.'}
+ document.querySelector('main').hidden=true;by('status').textContent=cancel?'Run cancelled.':'Returned to PAD. Check the plan before approving.';if(history.length>1)history.back()}
  catch(e){by('status').textContent=e.message;by('apply').disabled=by('cancel').disabled=false}
 }
 by('apply').onclick=()=>send(false);by('cancel').onclick=()=>send(true);progress();
 </script></html>
 '@
+    if($Approval){
+        $page=@'
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>● Action needed · Review changes</title>
+<style>body{background:#131416;color:#f6f6fa;font:16px/1.5 system-ui;margin:32px auto;max-width:960px;padding:0 22px}h1{color:#ffcf22}p{white-space:pre-wrap}td,th{padding:9px;border-bottom:1px solid #464649;text-align:left;overflow-wrap:anywhere}table{width:100%}footer{position:sticky;bottom:0;background:#1f2023;padding:18px}button{margin:10px 12px 0 0;padding:12px 18px;background:#343538;color:white;border:0;border-radius:6px;font-weight:bold}#yes{background:#ffcf22;color:#171717}button:disabled{opacity:.45}label{display:block}</style>
+<h1>Review proposed changes</h1><p id="summary"></p><table><thead><tr><th>Module</th><th>Record</th><th>Operation</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<footer><label><input type="checkbox" id="confirm" autocomplete="off"> I checked the target and authorize the eligible changes in this plan.</label>
+<button id="no">Decline</button><button disabled id="yes">Approve changes</button><p id="status" role="status"></p></footer>
+<script>
+const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__DATA__'),c=>c.charCodeAt(0))));
+const el=id=>document.getElementById(id);
+el('summary').textContent=data.message;
+for(const row of data.rows){const tr=document.createElement('tr');for(const k of ['module','name','operation','status']){const td=document.createElement('td');td.textContent=row[k];tr.append(td)}el('rows').append(tr)}
+let sent=false;el('confirm').checked=false;
+el('confirm').onchange=()=>el('yes').disabled=sent||!el('confirm').checked;
+async function decide(approve){
+ if(sent||(approve&&!el('confirm').checked))return;
+ sent=true;el('yes').disabled=el('no').disabled=el('confirm').disabled=true;
+ try{const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approve,token:data.token})});
+ if(!response.ok||!(await response.json()).ok)throw Error();
+ el('status').textContent='Decision received. Return to run.html to track the result.';if(history.length>1)history.back()}
+ catch{el('status').textContent='Decision status unknown or expired. Check run.html and the checkpoint. Do not submit again.'}
+}
+el('yes').onclick=()=>decide(true);el('no').onclick=()=>decide(false);
+</script></html>
+
+'@
+    }
     $json=ConvertTo-Json -InputObject $Data -Compress -Depth 20
     $html=$page.Replace('__DATA__',[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json)))
     try{
         $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
         $listener.Start(8);$port=([Net.IPEndPoint]$listener.LocalEndpoint).Port
         $authority='127.0.0.1:'+$port;$route='/run/'+[Guid]::NewGuid().ToString('N')
-        Start-Process ('http://'+$authority+$route)
         $deadline=[DateTime]::UtcNow.AddMinutes(15)
+        if(![IO.File]::Exists((Join-Path $Directory 'run.html'))){throw 'Run monitor missing. No approval recorded.'}
+        $stage=if($Approval){'APPROVAL'}else{'RESOLVE'}
+        $detail=if($Approval){'Review the target and eligible changes. Waiting for an explicit decision.'}else{[string]$Data.tasks.Count+' workbook choices need review.'}
+        Set-SRRunStatus $Directory $stage $detail ('http://'+$authority+$route) $deadline.ToString('o')
         while([DateTime]::UtcNow -lt $deadline){
             if(!$listener.Pending()){Start-Sleep -Milliseconds 100;continue}
             $client=$listener.AcceptTcpClient();$stream=$null
@@ -665,11 +798,16 @@ by('apply').onclick=()=>send(false);by('cancel').onclick=()=>send(true);progress
                 if($request.method -eq 'GET'){Send-SRDirectResponse $stream 200 'text/html' $html;continue}
                 try{
                     $obj=ConvertFrom-Json -InputObject $request.body -ErrorAction Stop
+                    if([datetime]::UtcNow -ge $deadline){throw 'Decision expired.'}
+                    if($Approval){
+                        if($obj.approve -isnot [bool] -or $obj.token -isnot [string] -or $obj.token -cne $Data.token){throw 'Invalid approval.'}
+                    }else{
                     if($obj.cancel -is [bool] -and $obj.cancel){Send-SRDirectResponse $stream 200 'application/json' '{"ok":true}';return $null}
                     if($obj.choices -isnot [Array] -or $obj.choices.Count -ne $Data.tasks.Count){throw 'Missing choices.'}
                     foreach($v in $obj.choices){if($v -isnot [string] -or $v -cnotmatch '^(skip|(new|live|org):[0-9]+)$'){throw 'Invalid selection.'}}
+                    }
                 }catch{
-                    $message=ConvertTo-Json -InputObject @{ok=$false;message=$_.Exception.Message} -Compress
+                    $message=ConvertTo-Json -InputObject @{ok=$false;message='Invalid or expired decision.'} -Compress
                     Send-SRDirectResponse $stream 400 'application/json' $message;continue
                 }
                 Send-SRDirectResponse $stream 200 'application/json' '{"ok":true}'
@@ -679,7 +817,7 @@ by('apply').onclick=()=>send(false);by('cancel').onclick=()=>send(true);progress
             }finally{if($stream){$stream.Dispose()};$client.Close()}
         }
         return $null
-    }finally{if($listener){$listener.Stop()}}
+    }finally{if($listener){$listener.Stop()};Set-SRRunStatus $Directory 'RESUMING' 'Checking the decision and saved plan.'}
 }
 
 function Start-SRSetReview($Frame){
@@ -750,6 +888,7 @@ function Invoke-SRProcessTick([string]$TickB64,[string]$DashboardTemplate,$Decod
             $entry=[pscustomobject]@{request=$tick.request;response=$null;nonce=[Guid]::NewGuid().ToString('N')};$frame.trace=@($frame.trace)+@($entry)
             Save-SRCheckpoint $frame
             if($tick.request.transport -ceq 'public'){
+                Set-SRRunStatus $dir $(if($tick.request.write){'PUBLIC_WRITE'}else{'PUBLIC_READ'}) ([string]$tick.request.tag)
                 $apiClock=[Diagnostics.Stopwatch]::StartNew()
                 $response=Invoke-SRPublicPending $frame $tick.request
                 try{Add-SRJournal $dir @{event='API_TIMING';tag=$tick.request.tag;elapsedMs=$apiClock.ElapsedMilliseconds;at=[datetime]::UtcNow.ToString('o')}}catch{}
@@ -768,7 +907,7 @@ function Invoke-SRProcessTick([string]$TickB64,[string]$DashboardTemplate,$Decod
                     try{$old=Get-Content -LiteralPath $cache -Raw -Encoding UTF8|ConvertFrom-Json;Set-SRProperty $data 'saved' @($old.choices)}catch{}
                 }
                 $resolutionClock=[Diagnostics.Stopwatch]::StartNew()
-                $decision=Show-SRResolution $data
+                $decision=Show-SRResolution $data $dir
                 Add-SRJournal $dir @{at=[DateTime]::UtcNow.ToString('o');event='RESOLUTION_WAIT';elapsedMs=$resolutionClock.ElapsedMilliseconds}
                 if(!$decision){if($frame.settings.publicApi){Remove-SRPublicCredential $frame};return @{status='CANCELLED';message='Resolution cancelled or timed out. No writes.';runDir=$dir}}
                 Set-SRProperty $frame 'choices' @($decision.choices)
@@ -808,7 +947,7 @@ function Invoke-SRProcessTick([string]$TickB64,[string]$DashboardTemplate,$Decod
             }
             Write-SRReport $frame $null $DashboardTemplate
             $planFile=Join-Path $dir 'plan.json';Write-SRAtomic $planFile (ConvertTo-Json -InputObject $frame.plan -Depth 100)
-            if($env:SR_TEST_WORKER -ne '1'){Start-Process -FilePath (Join-Path $dir 'dashboard.html')|Out-Null}
+            Set-SRRunStatus $dir 'PROCESS_TICK' 'Plan prepared. Checking eligibility and verification requirements.'
             if($frame.plan.preflightOnly -or $frame.settings.mode -eq 'Analyze' -or @($frame.plan.ops|Where-Object{$_.status -eq 'READY'}).Count -eq 0){$frame.phase='COMPLETE';if($frame.settings.publicApi){Remove-SRPublicCredential $frame};Write-SRReport $frame $null $DashboardTemplate -Final;Save-SRCheckpoint $frame
                 $summaryStatus=if($frame.plan.preflightOnly){'CHECK WORKBOOK - see module and row details. No writes'}elseif($frame.settings.mode -eq 'Analyze'){'ANALYSIS ONLY - no writes'}else{'NO WRITES - no eligible operations'}
                 $counts=@($frame.plan.ops | Group-Object status | ForEach-Object {
@@ -845,7 +984,8 @@ function Invoke-SRProcessTick([string]$TickB64,[string]$DashboardTemplate,$Decod
                 $message+=[Environment]::NewLine+(@($studio.ops|Where-Object status -eq 'READY'|Group-Object module,operation|ForEach-Object{$_.Name+' '+$_.Count}) -join [Environment]::NewLine)
             }
             $approvalClock=[Diagnostics.Stopwatch]::StartNew()
-            if(!(Confirm-StudioPlan $message)){
+            if($frame.settings.policy.apiIdentifier){$message+=[Environment]::NewLine+'Authenticated API company '+$frame.settings.policy.apiIdentifier}
+            if(!(Confirm-StudioPlan $message $dir $frame.plan)){
                 if($studio){Stop-StudioPlan $frame $DashboardTemplate 'CANCELLED';$frame.phase='COMPLETE';Save-SRCheckpoint $frame}
                 if($frame.followup){
                     $report=Get-SRReport $dir $frame
@@ -930,6 +1070,7 @@ function Invoke-SRPublicHttp([string]$Method,[string]$Path,$Headers,$Body,[strin
     $id='[A-Za-z0-9_-]{1,100}'
     $base='/configuration/job-properties'
     $read=$Method -ceq 'GET' -and $Path -cmatch '^/configuration/(company|departments(?:/[A-Za-z0-9_-]+)?|hiring-processes(?:/[A-Za-z0-9_-]+)?|access-groups(?:/[A-Za-z0-9_.~-]+)?|job-properties(?:/[A-Za-z0-9_.~-]+(?:/values)?)?)(?:\?pageSize=\d{1,4}(?:&pageId=[A-Za-z0-9_.~%+-]{1,6144})?)?$'
+    if($Method -ceq 'GET' -and $Path -ceq '/configuration/job-ad-fields'){$read=$true}
     $post=$Method -ceq 'POST' -and ($Path -cin @('/identity/oauth/token','/configuration/access-groups','/configuration/departments',$base) -or $Path -cmatch "^$base/$id/values$" )
     $put=$Method -ceq 'PUT' -and ($Path -cmatch '^/configuration/access-groups/[A-Za-z0-9_.~-]+$' -or $Path -cmatch "^$base/$id/activation$")
     $patch=$Method -ceq 'PATCH' -and $Path -cmatch "^$base/$id(/values/$id)?$"
@@ -1096,8 +1237,9 @@ function Invoke-SRPublicPending($Frame,$Request){
                 Assert-SRWriteRoute $Frame $Request
                 if($op.module -cne 'communication_templates' -or $op.status -cne 'READY' -or $op.operation -cne 'UPDATE' -or $op.verificationContract -cne 'PUBLIC_TEMPLATE_V2' -or $Request.path -cne ('/message-templates-api/v2/message-templates/'+$op.baseline.id) -or (ConvertTo-Json -InputObject $Request.body -Depth 100 -Compress) -cne (ConvertTo-Json -InputObject $op.publicBody -Depth 100 -Compress)){return @{status=403;body=@{message='Template differs from approved plan.'}}}
             }elseif($op.module -ne 'access_groups' -or $op.status -ne 'READY' -or $op.verificationContract -ne 'PUBLIC_INDEPENDENT_DETAIL' -or $Request.method -cne $method -or $Request.path -cne $path -or (ConvertTo-Json $Request.body -Depth 100 -Compress) -cne (ConvertTo-Json $op.expected -Depth 100 -Compress)){return @{status=403;body=@{message='Write differs from approved public plan.'}}}
+            if($Frame.settings.policy.apiIdentifier){Assert-SRBrowserCompany $credential $Frame.settings.tenantId}
             $company=Invoke-SRPublicRequest $credential 'GET' '/configuration/company' $null
-            if($company.status -ne 200 -or $company.body.identifier -cne $Frame.settings.tenantId){return @{status=403;body=@{message='Authenticated company mismatch.'}}}
+            if($company.status -ne 200 -or $company.body.identifier -cne (Get-SRApiIdentifier $Frame.settings)){return @{status=403;body=@{message='Authenticated company mismatch.'}}}
         }elseif($Request.method -cne 'GET'){return @{status=403;body=@{message='Read-only public route.'}}}
         $res=Invoke-SRPublicRequest $credential $Request.method $Request.path $Request.body
         Save-SRPublicCredential $Frame $credential
@@ -1877,7 +2019,36 @@ function Get-SRPublicTargetUrl($Settings){
     if($Settings.modules -contains 'access_groups'){return 'https://www.smartrecruiters.com/settings/permissions/access-groups'}
     return 'https://www.smartrecruiters.com/settings/'
 }
-function Convert-SRHybridSettings($j,$Company){
+# The company identifier can be a careers-site slug. An unrelated browser ID
+# must never be accepted based on a user-supplied mapping or name similarity.
+function Get-SRApiIdentifier($Settings){
+ if($Settings.policy.apiIdentifier){return $Settings.policy.apiIdentifier}
+ return $Settings.tenantId
+}
+function Assert-SRBrowserCompany($Credential,$Tenant){
+ if(!$Credential -or $Tenant -isnot [string] -or $Tenant -cnotmatch '^[0-9a-f]{24}$'){throw 'MIXED_ID_FORMAT'}
+ try{$proof=Invoke-SRPublicRequest $Credential 'GET' '/configuration/job-ad-fields' $null}catch{throw 'MIXED_ID_UNAVAILABLE'}
+ if($proof.status -ne 200){throw ('MIXED_ID_HTTP_'+[int]$proof.status)}
+ if($proof.body.companyId -isnot [string] -or $proof.body.companyId -cnotmatch '^[0-9a-f]{24}$'){throw 'MIXED_ID_UNAVAILABLE'}
+ if($proof.body.companyId -cne $Tenant){throw 'MIXED_ID_MISMATCH'}
+}
+function Get-SRStartError([string]$Reason,[string]$Stage){
+ switch -Regex ($Reason){
+  '^MIXED_ID_MISMATCH$' {return 'The authenticated API company belongs to another browser tenant. Check the signed-in Settings tab and reconnect with the matching credential. No write started.'}
+  '^MIXED_ID_FORMAT$' {return 'For a combined run enter the exact ID from the Settings banner, including all 24 lowercase hexadecimal characters when the API uses a different identifier. A name alone cannot establish a match.'}
+  '^MIXED_ID_HTTP_([0-9]{1,3})$' {return ('Company ID verification returned HTTP '+$Matches[1]+'. The read-only job-ad-fields check may be unavailable for this company or credential. Run the API and browser modules separately until the match can be verified.')}
+  '^MIXED_ID_UNAVAILABLE$' {return 'The API did not supply a verifiable browser company ID. Run API and browser modules separately or check access to the job-ad-fields read endpoint.'}
+  '^MIXED_ID_CREDENTIAL$' {return 'Reconnect to the API and confirm its authenticated company before preview.'}
+ }
+ switch($Stage){
+  'selection' {return 'Check the browser tenant ID and both authorization boxes. Select only question modules when using the question-only worksheet option.'}
+  'resume' {return 'Check the previous run version, target, modules and saved checkpoint. Resume only with the same version after the earlier run stops.'}
+  'workbook' {return 'Select a saved .xlsx or .xlsm workbook under 25 MiB with a valid file name.'}
+  'stage' {return 'Could not stage the workbook or protected session. Check local folder permissions, free space and Windows credential protection.'}
+  default {return 'Request could not be prepared. Check workbook, target, module selection and previous run status. No new vendor write was initiated.'}
+ }
+}
+function Convert-SRHybridSettings($j,$Company,$Credential=$null){
     if($j.modules -isnot [Array] -or $j.mode -isnot [string] -or @($j.modules|Where-Object{$_ -isnot [string]}).Count){throw 'Invalid module selection.'}
     $extra=@($j.modules|Where-Object{$_ -cin @('departments','fields','values','applications','applicationValues','offers','processes')})
     $core=@($j.modules|Where-Object{$_ -cnotin $extra})
@@ -1892,10 +2063,13 @@ function Convert-SRHybridSettings($j,$Company){
         elseif($value.Length -le 180 -and $value -match '(?i)\b(dev|test|demo|sandbox)\b'){$label=$value}
         else{throw 'Enter an exact browser tenant ID or visible DEV/test banner.'}
     }
+    $mapped=$false
     if($api){
-        if(!$Company -or $j.apiConfirm -isnot [bool] -or !$j.apiConfirm -or $j.apiCompany -cne $Company.id){throw 'Test the API and confirm its authenticated company.'}
-        if($browser -and $tenant -cne $Company.id){throw 'API company and browser tenant IDs must match exactly for a mixed run.'}
-        $tenant=$Company.id
+        if(!$Company -or $j.apiConfirm -isnot [bool] -or !$j.apiConfirm -or $j.apiCompany -isnot [string] -or $j.apiCompany -cne $Company.id){throw 'MIXED_ID_CREDENTIAL'}
+        if($browser -and $tenant -cne $Company.id){
+            Assert-SRBrowserCompany $Credential $tenant
+            $mapped=$true
+        }else{$tenant=$Company.id}
     }
     # Preserve legacy target and authorization contract for browser modules. API-only must not require browser approval.
     $settings=New-SRRunSettings $j.modules $j.mode $tenant $label $true ($browser -or $api) 'AUTO' $false 0
@@ -1910,6 +2084,7 @@ function Convert-SRHybridSettings($j,$Company){
     $settings.policy.questionTabsOnly=[bool]$j.qFast
     $settings.modules=$core
     $settings.policy.groupLookups=$true
+    if($mapped){$settings.policy.apiIdentifier=$Company.id}
     if($extra.Count){$settings.policy.studio=$extra}
     $settings.internalApproved=$browser
     $settings.requireCompleteSets=$true
@@ -1969,7 +2144,7 @@ function Invoke-SRHybridBootstrap([string]$SelectorPath){
         $deadline=[DateTime]::UtcNow.AddMinutes(20)
         while([DateTime]::UtcNow -lt $deadline){
             if(!$listener.Pending()){Start-Sleep -Milliseconds 80;continue}
-            $client=$listener.AcceptTcpClient();$stream=$null;$newRun=$null
+            $client=$listener.AcceptTcpClient();$stream=$null;$newRun=$null;$stage='request'
             try{
                 $client.ReceiveTimeout=5000;$client.SendTimeout=5000;$stream=$client.GetStream()
                 $req=Read-SRDirectRequest $stream $authority $route 36700160
@@ -2106,23 +2281,24 @@ function Invoke-SRHybridBootstrap([string]$SelectorPath){
                     continue
                 }
                 if($j.action -cne 'start'){throw 'Invalid local action.'}
+                $stage=if($j.resumeId){'resume'}else{'selection'}
                 $root=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runs';[void][IO.Directory]::CreateDirectory($root)
                 if($j.resumeId){
                     if($j.resumeId -cnotmatch '^\d{8}_\d{6}_[a-f0-9]{8}$' -or $j.stopped -isnot [bool] -or !$j.stopped){throw 'Enter a valid run ID and confirm previous PAD execution stopped.'}
                     $runDir=Join-Path $root $j.resumeId
                     $p=Join-Path $runDir 'checkpoint.json';$frame=Read-SRHead $p
-                    if($frame.runId -cne $j.resumeId -or $frame.version -ne '1.5.1-dev8.1' -or $frame.phase -eq 'COMPLETE' -or (Test-Path -LiteralPath (Join-Path $runDir 'retired.flag'))){throw 'This checkpoint cannot be resumed.'}
+                    if($frame.runId -cne $j.resumeId -or $frame.version -ne '1.5.1-dev8.2' -or $frame.phase -eq 'COMPLETE' -or (Test-Path -LiteralPath (Join-Path $runDir 'retired.flag'))){throw 'This checkpoint cannot be resumed.'}
                     if([IO.Path]::GetFullPath([string]$frame.runDir) -ine [IO.Path]::GetFullPath($runDir)){throw 'Run path differs.'}
-                    $selected=Convert-SRHybridSettings $j $company
+                    $selected=Convert-SRHybridSettings $j $company $cred
                     Test-SRRunConnection $selected $cred $company
                     if(($selected.policy.studio -join ',') -cne ($frame.settings.policy.studio -join ',')){throw 'API module selection changed.'}
                     if($frame.settings.policy.studio -and $frame.phase -ne 'EXECUTE' -and (Test-Path -LiteralPath (Join-Path $runDir 'studio-run.txt'))){throw 'Inspect the API bulk checkpoint first. Begin a fresh plan after reconciliation.'}
-                    if($selected.mode -cne $frame.settings.mode -or $selected.tenantId -cne $frame.settings.tenantId -or $selected.target.label -cne $frame.settings.target.label -or (($selected.modules|Sort-Object) -join ',') -cne (($frame.settings.modules|Sort-Object) -join ',')){throw 'Resume requires identical operation, modules and target.'}
+                    if($selected.policy.apiIdentifier -cne $frame.settings.policy.apiIdentifier -or $selected.mode -cne $frame.settings.mode -or $selected.tenantId -cne $frame.settings.tenantId -or $selected.target.label -cne $frame.settings.target.label -or (($selected.modules|Sort-Object) -join ',') -cne (($frame.settings.modules|Sort-Object) -join ',')){throw 'Resume requires identical operation, modules and target.'}
                     if($frame.phase -eq 'EXECUTE'){
                         $resumeContext=Expand-SRContext $frame
                         if($selected.mode -ceq 'Analyze' -or !$frame.approvedFingerprint -or $resumeContext.plan.fingerprint -cne $frame.approvedFingerprint){throw 'Approved checkpoint required.'}
                     }
-                    if($frame.settings.publicApi){if(!$cred -or !$company -or $company.id -cne $frame.settings.tenantId -or !$j.apiConfirm){throw 'Resume requires fresh credentials for the same authenticated company.'}}
+                    if($frame.settings.publicApi){if(!$cred -or !$company -or $company.id -cne (Get-SRApiIdentifier $frame.settings) -or !$j.apiConfirm){throw 'Resume requires fresh credentials for the same authenticated company.'}}
                     Set-SRProperty $frame 'workerId' ([Guid]::NewGuid().ToString('N'))
                     if($frame.phase -eq 'EXECUTE'){Set-SRProperty $frame 'resumeConfirmedStop' $true;Enter-SRTenantLock $frame}
                     Reset-SRResumeTrace $frame
@@ -2130,34 +2306,39 @@ function Invoke-SRHybridBootstrap([string]$SelectorPath){
                     Save-SRCheckpoint $frame
                     Add-SRJournal $runDir @{at=[DateTime]::UtcNow.ToString('o');event='RESUME';cursor=$frame.cursor;reconcile=$frame.reconcile}
                 }else{
-                    $settings=Convert-SRHybridSettings $j $company
+                    $settings=Convert-SRHybridSettings $j $company $cred
                     try{Test-SRRunConnection $settings $cred $company}catch{
                         $reason=$_.Exception.Message
                         if($reason -notmatch '^(Module read returned HTTP [0-9]+\.|Message Templates V2 response|Access Groups response)'){$reason='Could not verify the API company. Reconnect and confirm the selected company.'}
                         Send-SRDirectResponse $stream 400 'application/json' (ConvertTo-Json -InputObject @{ok=$false;message=$reason} -Compress)
                         continue
                     }
+                    $stage='workbook'
                     if($j.fileName -isnot [string] -or $j.fileName -notmatch '^[^\\/:*?"<>|\x00-\x1f]{1,200}\.(xlsx|xlsm)$' -or $j.workbook -isnot [string] -or $j.workbook.Length -gt 34952536){throw 'Select a valid XLSX/XLSM workbook under 25 MiB.'}
                     $bytes=[Convert]::FromBase64String($j.workbook)
                     if($bytes.Length -lt 4 -or $bytes.Length -gt 26214400 -or $bytes[0] -ne 80 -or $bytes[1] -ne 75){throw 'Workbook format or file size is invalid.'}
+                    $stage='stage'
                     $runId=[DateTime]::Now.ToString('yyyyMMdd_HHmmss')+'_'+[Guid]::NewGuid().ToString('N').Substring(0,8)
                     $runDir=Join-Path $root $runId;[void][IO.Directory]::CreateDirectory($runDir);$newRun=$runDir
                     $inputPath=Join-Path $runDir ('input-'+$j.fileName);[IO.File]::WriteAllBytes($inputPath,$bytes)
                     # Only stage the bytes. PAD verifies the Chrome connection before XML parsing.
                     $pendingInput=@{name=('input-'+$j.fileName);sha=(Get-FileHash -LiteralPath $inputPath -Algorithm SHA256).Hash}
                     if($settings.policy.studio){$settings.policy.studioHash=$pendingInput.sha}
-                    $frame=@{version='1.5.1-dev8.1';runId=$runId;runDir=$runDir;phase='DISCOVER';settings=$settings;deferredWorkbook=$pendingInput;trace=@();cursor=0;reconcile=$false;approvedFingerprint='';startedAt=[DateTime]::UtcNow.ToString('o')}
+                    $frame=@{version='1.5.1-dev8.2';runId=$runId;runDir=$runDir;phase='DISCOVER';settings=$settings;deferredWorkbook=$pendingInput;trace=@();cursor=0;reconcile=$false;approvedFingerprint='';startedAt=[DateTime]::UtcNow.ToString('o')}
                     if($settings.publicApi){Save-SRPublicCredential $frame $cred}
                     Save-SRCheckpoint $frame
                     Add-SRJournal $runDir @{at=[DateTime]::UtcNow.ToString('o');event='RUN_STARTED';workbookHash=$pendingInput.sha;settings=$settings}
                     Write-SRAtomic (Join-Path $runDir 'progress.json') '{"stage":"ATTACH_CHROME","detail":"Waiting for PAD. Check the Power Automate extension and browser profile if attachment fails. Workbook parsing has not started."}'
                     $newRun=$null
                 }
+                Initialize-SRMonitor $frame
+                Start-Process -FilePath (Join-Path $frame.runDir 'run.html')|Out-Null
                 Send-SRDirectResponse $stream 200 'application/json' '{"ok":true}'
                 return @{status='READY';runDir=$frame.runDir;apiOnly=($frame.settings.publicApi -eq $true -and !$frame.settings.internalApproved);plannerUrl=('http://'+$authority+$route);targetUrl=(Get-SRPublicTargetUrl $frame.settings);frameB64=(ConvertTo-SRB64 (Get-SRCompact $frame))}
             }catch{
                 if($newRun){Remove-Item -LiteralPath $newRun -Recurse -Force -ErrorAction SilentlyContinue}
-                if($stream){try{Send-SRDirectResponse $stream 400 'application/json' '{"ok":false,"message":"Request could not be prepared. Check workbook, target, module selection and previous run status; no new vendor write was initiated."}'}catch{}}
+                $safeError=Get-SRStartError $_.Exception.Message $stage
+                if($stream){try{Send-SRDirectResponse $stream 400 'application/json' (ConvertTo-Json -InputObject @{ok=$false;message=$safeError} -Compress)}catch{}}
             }finally{if($stream){$stream.Dispose()};$client.Close()}
         }
         return @{status='CANCELLED';message='Local selection expired.'}
@@ -2188,7 +2369,7 @@ function New-StudioPreview($Frame){
     $mode=$Frame.settings.mode
     $cred=Read-SRPublicCredential $Frame
     $company=Test-SRPublicConnection $cred -CompanyOnly
-    if(!$Frame.settings.apiAuthorized -or $Frame.settings.tenantId -cne $company.id){throw 'API identity changed before preview.'}
+    if(!$Frame.settings.apiAuthorized -or (Get-SRApiIdentifier $Frame.settings) -cne $company.id){throw 'API identity changed before preview.'}
     $inputFiles=@(Get-ChildItem -LiteralPath $Frame.runDir -Filter 'input-*' -File)
     if($inputFiles.Count -ne 1){throw 'Expected one staged workbook.'}
     $source=$inputFiles[0].FullName
@@ -2284,12 +2465,13 @@ function New-StudioPreview($Frame){
 }
 function Invoke-StudioBatch($Frame,$Preview,$Template){
     if(!$Preview.plan){return}
-    if($Frame.settings.mode -cnotin @('Create','Update') -or !$Frame.settings.apiAuthorized -or $Preview.company.id -cne $Frame.settings.tenantId -or (Get-BulkPlanDigest $Preview.plan) -cne $Preview.digest -or (Get-FileHash -LiteralPath $Preview.source -Algorithm SHA256).Hash -ine $Preview.hash){throw 'Pre-save check failed.'}
+    if($Frame.settings.mode -cnotin @('Create','Update') -or !$Frame.settings.apiAuthorized -or $Preview.company.id -cne (Get-SRApiIdentifier $Frame.settings) -or (Get-BulkPlanDigest $Preview.plan) -cne $Preview.digest -or (Get-FileHash -LiteralPath $Preview.source -Algorithm SHA256).Hash -ine $Preview.hash){throw 'Pre-save check failed.'}
     foreach($s in $Preview.plan.steps){
       if($s.state -ne 'PENDING'){continue}
       if($Frame.settings.policy.studio -cnotcontains $s.request.kind -or ($s.request.mode -ine $Frame.settings.mode -and !($s.request.kind -eq 'fields' -and $s.request.mode -eq 'Activate' -and ($s.generated -or $Frame.settings.mode -eq 'Update')))){throw 'Plan scope changed.'}
     }
     $cred=Read-SRPublicCredential $Frame
+    if($Frame.settings.policy.apiIdentifier){Assert-SRBrowserCompany $cred $Frame.settings.tenantId}
     $marker=Join-Path $Frame.runDir 'studio-run.txt'
     $stream=[IO.File]::Open($marker,'CreateNew','Write','None')
     try{$bytes=[Text.Encoding]::ASCII.GetBytes($Preview.plan.id);$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
@@ -2315,10 +2497,6 @@ function Invoke-StudioBatch($Frame,$Preview,$Template){
     if($run.status -cne 'COMPLETE'){throw 'Reconcile the API checkpoint before further writes.'}
 }
 
-function Confirm-StudioPlan([string]$Message){
- Add-Type -AssemblyName System.Windows.Forms
- return [Windows.Forms.MessageBox]::Show($Message,'Approve actual configuration writes','YesNo','Warning','Button2') -eq 'Yes'
-}
 function Stop-StudioPlan($Frame,$Template,$Reason,$Preview=$null){
  # A transport exception can occur after intent is stored and before OUTCOME is journalled.
  $pending=@{};$unknown=$false

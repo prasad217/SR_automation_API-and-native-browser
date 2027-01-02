@@ -5,7 +5,7 @@ home=Path(__file__).resolve().parent
 from pad_text import literals,mask
 sha=lambda a:hashlib.sha256(a).hexdigest()
 marker='# [ControlRepository][PowerAutomateDesktop]'
-allowed=set('File.WriteText File.ReadTextFromFile.ReadText CALL ELSE END IF LOOP SET WAIT EXIT Display.ShowMessageDialog.ShowMessage Variables.ConvertJsonToCustomObject Scripting.RunPowershellScript.RunScript WebAutomation.ExecuteJavascript WebAutomation.GoToWebPage.GoToWebPage WebAutomation.LaunchChrome.AttachToChromeByUrl'.split())
+allowed=set('File.WriteText File.ReadTextFromFile.ReadText CALL ELSE END IF LOOP SET WAIT EXIT Variables.ConvertJsonToCustomObject Scripting.RunPowershellScript.RunScript WebAutomation.ExecuteJavascript WebAutomation.GoToWebPage.GoToWebPage WebAutomation.LaunchChrome.AttachToChromeByUrl'.split())
 def check(root):
  pages={p.stem:p for p in (root/'pages').glob('*.txt')}
  assert len(pages)==6

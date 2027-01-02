@@ -22,5 +22,5 @@ for label,core in [('api51',repo/'runtime')]:
    if case.stem.split('.')[0] not in ('bulk-local','worker-lock'):shutil.copy(case,p/'tests'/case.name)
   run=subprocess.run(['node','--test','--test-reporter=tap',*sorted(str(n.relative_to(p)) for n in (p/'tests').glob('*.test.cjs'))],cwd=p,capture_output=True,text=True)
   print(label,run.returncode,run.stdout[-160:],run.stderr[:250])
-  (repo/'results/regression.tap').write_text(run.stdout.replace(td,'<fixture>'))
+  (repo/'results/regression.tap').write_text(run.stdout.replace(td,'<fixture>').replace(str(Path(td).parent),'<temp>'))
   assert run.returncode==0

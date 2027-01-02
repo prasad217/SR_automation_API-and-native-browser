@@ -59,7 +59,7 @@ function Trial($mode,[bool]$yes,[bool]$mixed,$kinds){
  Check (Test-SRWorkbookSelection $j) 'selection'
  $s=Convert-SRHybridSettings $j $company;$s.policy.studioHash=$h
  Check ($s.internalApproved -eq $mixed) 'route'
- $f=@{version='1.5.1-dev8.1';runId=(Split-Path $dir -Leaf);runDir=$dir;settings=$s;phase='DISCOVER';deferredWorkbook=@{name='input-sample.xlsx';sha=$h};trace=@();cursor=0;reconcile=$false;approvedFingerprint='';startedAt=[datetime]::UtcNow.ToString('o')}
+ $f=@{version='1.5.1-dev8.2';runId=(Split-Path $dir -Leaf);runDir=$dir;settings=$s;phase='DISCOVER';deferredWorkbook=@{name='input-sample.xlsx';sha=$h};trace=@();cursor=0;reconcile=$false;approvedFingerprint='';startedAt=[datetime]::UtcNow.ToString('o')}
  Save-SRCheckpoint $f
  $f=Read-SRHead (Join-Path $dir 'checkpoint.json')
  Complete-SRWorkbookPreflight $f

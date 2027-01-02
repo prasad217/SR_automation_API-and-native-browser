@@ -2,7 +2,7 @@
 param([string]$Root,[string]$Ready)
 $ErrorActionPreference='Stop'
 $env:LOCALAPPDATA=$Root
-$dest=Join-Path $Root 'SR_Universal/Runtime/v1.5.1-dev8.1'
+$dest=Join-Path $Root 'SR_Universal/Runtime/v1.5.1-dev8.2'
 [void][IO.Directory]::CreateDirectory($dest)
 Copy-Item "$PSScriptRoot/../runtime/*" $dest
 function Start-Process($FilePath,$ArgumentList){if($ArgumentList){[IO.File]::WriteAllText($Ready,$ArgumentList[1])}}

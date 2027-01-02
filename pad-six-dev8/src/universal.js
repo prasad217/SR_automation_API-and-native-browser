@@ -1,7 +1,7 @@
 /* SR Universal runtime. No external runtime dependencies. Also loaded by the offline harness. */
 (function (root) {
 'use strict';
-const VERSION='1.5.1-dev8.1';
+const VERSION='1.5.1-dev8.2';
 const MODULES=['screening_questions','job_specific_questions','question_sets','job_specific_sets','access_groups','offer_templates','application_fields','communication_templates'];
 const GATED=['job_specific_sets','offer_templates','application_fields'];
 class Review extends Error { constructor(code,message,details={}){super(message);this.code=code;Object.assign(this,details);} }
@@ -268,7 +268,7 @@ function publicPages(r,path,tag,pageSize=1000){
 }
 function publicCompany(r,s,tag){
  const c=publicGet(r,'/configuration/company',tag);
- check(c&&typeof c.identifier==='string'&&c.identifier===s.tenantId&&typeof c.name==='string','PUBLIC_TENANT_MISMATCH','Authenticated company does not match the confirmed target.');
+ check(c&&typeof c.identifier==='string'&&c.identifier===(s.policy?.apiIdentifier||s.tenantId)&&typeof c.name==='string','PUBLIC_TENANT_MISMATCH','Authenticated company does not match the confirmed target.');
  return c;
 }
 function publicOrg(r,tag){

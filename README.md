@@ -1,17 +1,15 @@
-# Config Automation Studio 5.1 DEV8.1
+# Config Automation Studio 5.1 DEV8.2
 
-[Download the complete ZIP](Config_Automation_5_1_DEV8_1.zip) · [Install all six PAD pages](pad-six-dev8/START_HERE.md) · [Open the pages](pad-six-dev8/pages) · [Review timings and tests](pad-six-dev8/HANDOFF.md)
+[Download DEV8.2](Config_Automation_5_1_DEV8_2.zip) · [Install the six PAD pages](pad-six-dev8/START_HERE.md#install) · [Mixed runs and quiet approvals](pad-six-dev8/MIXED_RUN.md) · [Validation](pad-six-dev8/VALIDATION.md)
 
-**Existing DEV8.1 users with 205 LibraryLookupEngine actions only need to replace [RuntimeSetup](pad-six-dev8/pages/RuntimeSetup.txt). Expect 88 actions in RuntimeSetup.** Read [the recovery notes](pad-six-dev8/REPLY_FIX.md) before restarting any approved work. The file-sharing error affects the local reply read. Only reads are retried. [Windows lock tests](pad-six-dev8/results/reply-lock.log) reproduce error 32.
+Install all six matching pages in a separate classic flow with Power Fx off. Create all five global subflows first and paste Main last. Expect 583 actions in total, including 48 in ReportEngine. The selector displays DEV8. The runtime uses v1.5.1-dev8.2. Keep older checkpoints with their original flows.
 
-**New flow** Keep the original flow for rollback. In a separate classic sequence flow, create all five global subflows before pasting. Paste Main last. Expect 580 total actions, including 205 in LibraryLookupEngine. The selector displays DEV8. The runtime uses v1.5.1-dev8.1.
+Start with Analyze on a test tenant. When API and browser identifiers differ, a read-only company check must confirm the exact browser ID. If access is unavailable, check permissions or run the API and browser selections separately.
 
-Start with Analyze on a test tenant. For the three question modules with inline answers and standard tabs, select the question-only worksheet option. Review missing Field Type values and comma-separated dropdown answers. The [capability table](pad-six-dev8/START_HERE.md) lists the remaining write limitations.
+Follow **run.html** for progress and timing. The tab shows **Action needed** for workbook choices and plan reviews. Review decisions expire after 15 minutes. No PAD message box is needed. Create and Update can make real changes after approval.
 
-In a local replay of the photographed DEV7 chunk counts, the revised DEV8 worker used 17 transfer calls in place of 107. The browser still handles each chunk. The [test log](pad-six-dev8/results/windows.log) covers simulated services. The [installed grammar check](pad-six-dev8/results/grammar.log) and [large workbook integration](pad-six-dev8/results/large.log) passed. Native designer import, live tenant operation and actual end-to-end timing are still pending.
+The [Windows suite](pad-six-dev8/results/windows.log) uses simulated services. The [PAD grammar check](pad-six-dev8/results/grammar.log), [large transfers](pad-six-dev8/results/large.log) and [reply lock recovery](pad-six-dev8/results/reply-lock.log) passed. Native flow execution, live tenant permissions and real-world timings remain unverified.
 
-ZIP SHA-256 `435562525907d2601dc080f68bffccfd39d7639b4903d7a3ca957d9a68f85983`
+ZIP SHA-256 `311de48ef94a8b7094b3719243564196d88cd4caab8acc4377922aba1eae86e0`
 
-## Previous build
-
-[DEV7 Guard 2](pad-six-dev7/START_HERE.md) · [Windows verification](DEV7_WINDOWS.md)
+[Previous DEV8.1 ZIP](Config_Automation_5_1_DEV8_1.zip) · [DEV7 Guard 2](pad-six-dev7/START_HERE.md) · [DEV7 tests](DEV7_WINDOWS.md)

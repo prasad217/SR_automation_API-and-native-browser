@@ -84,9 +84,7 @@ IF Finished = False THEN
     EXIT Code: 1 ErrorMessage: $'''Processing safety boundary reached. Resume the saved checkpoint; no write should be retried manually.'''
 END
 SET StatusText TO Control['status']
-Display.ShowMessageDialog.ShowMessage Title: $'''SmartRecruiters execution result''' Message: $'''Result: %StatusText%
-Reports and checkpoint: %RunFolder%
-If execution was halted, inspect errors.json and resume the checkpoint. Do not retry Save manually.''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: True ButtonPressed=> ButtonPressed
+SET ProgressText TO $'''%StatusText% / See run.html in %RunFolder%'''
 
 # [ControlRepository][PowerAutomateDesktop]
 

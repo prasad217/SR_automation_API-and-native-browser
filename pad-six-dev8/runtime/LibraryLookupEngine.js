@@ -1,9 +1,9 @@
 function ExecuteScript() {
-if(!window.SRUniversal||window.SRUniversal.VERSION!=="1.5.1-dev8.1"||!window.SRBridge||window.__SRBuild!=="7c1ba160533945d42619f1a254541d22756409fe49a49e2efbf161a2de766cef"){
+if(!window.SRUniversal||window.SRUniversal.VERSION!=="1.5.1-dev8.2"||!window.SRBridge||window.__SRBuild!=="6f906a7d31cc00c056c6c5a2aaac3e43dd487cfc317b8ebcbc90bba2442afc2d"){
 /* SR Universal runtime. No external runtime dependencies. Also loaded by the offline harness. */
 (function (root) {
 'use strict';
-const VERSION='1.5.1-dev8.1';
+const VERSION='1.5.1-dev8.2';
 const MODULES=['screening_questions','job_specific_questions','question_sets','job_specific_sets','access_groups','offer_templates','application_fields','communication_templates'];
 const GATED=['job_specific_sets','offer_templates','application_fields'];
 class Review extends Error { constructor(code,message,details={}){super(message);this.code=code;Object.assign(this,details);} }
@@ -270,7 +270,7 @@ function publicPages(r,path,tag,pageSize=1000){
 }
 function publicCompany(r,s,tag){
  const c=publicGet(r,'/configuration/company',tag);
- check(c&&typeof c.identifier==='string'&&c.identifier===s.tenantId&&typeof c.name==='string','PUBLIC_TENANT_MISMATCH','Authenticated company does not match the confirmed target.');
+ check(c&&typeof c.identifier==='string'&&c.identifier===(s.policy?.apiIdentifier||s.tenantId)&&typeof c.name==='string','PUBLIC_TENANT_MISMATCH','Authenticated company does not match the confirmed target.');
  return c;
 }
 function publicOrg(r,tag){
@@ -1341,7 +1341,7 @@ function tick(input,U=root.SRUniversal){let frame;
 const api={tick,compact,clear:()=>cache.clear()};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SRBridge=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
-window.__SRBuild="7c1ba160533945d42619f1a254541d22756409fe49a49e2efbf161a2de766cef";}
+window.__SRBuild="6f906a7d31cc00c056c6c5a2aaac3e43dd487cfc317b8ebcbc90bba2442afc2d";}
 /* PAD adapter: starts bounded async work, then returns ordinary strings on each poll. */
 (function(root){'use strict';
 const U=()=>root.SRUniversal;

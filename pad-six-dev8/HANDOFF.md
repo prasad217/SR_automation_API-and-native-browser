@@ -1,6 +1,6 @@
-# DEV8.1 • PAD transfer results
+# DEV8.2 PAD transfer results
 
-For a new install use all six pages from this folder together, with Power Fx off. Start with the 3 question modules in Analyze. Keep older flows and run checkpoints separate. The local selector still says DEV8. The runtime folder for this build ends in v1.5.1-dev8.1.
+Use all six pages with Power Fx off. The selector says DEV8. The runtime folder ends in v1.5.1-dev8.2. See [the mixed run guide](MIXED_RUN.md).
 
 | Paste Main last | Expected actions |
 |---|---:|
@@ -8,13 +8,13 @@ For a new install use all six pages from this folder together, with Power Fx off
 | WorkbookReader | 38 |
 | LibraryLookupEngine | 205 |
 | DispatchRequest | 113 |
-| ReportEngine | 45 |
+| ReportEngine | 48 |
 | Main | 91 |
-| **Total** | **580** |
+| **Total** | **583** |
 
 ## Windows reply lock fix
 
-For an existing DEV8.1 installation with 205 actions in LibraryLookupEngine, replace only RuntimeSetup. The embedded runtime is byte-identical. See [the reply lock fix and recovery notes](REPLY_FIX.md).
+The [reply lock fix](REPLY_FIX.md) is included. Update all six pages as a set.
 
 ## Reported DEV7 run of 689 seconds
 

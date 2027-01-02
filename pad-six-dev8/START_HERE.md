@@ -1,15 +1,15 @@
-# Config Automation Studio 5.1 DEV8.1
+# Config Automation Studio 5.1 DEV8.2
 
-For an existing DEV8.1 flow, replace only [RuntimeSetup](pages/RuntimeSetup.txt). Read [the recovery notes](REPLY_FIX.md) before restarting. For a new flow use the [complete six-page set](HANDOFF.md). Start with Analyze for the timing test.
+Install [all six pages](#install) together in a separate classic PAD flow. Read [Mixed runs and quiet approvals](MIXED_RUN.md) for tenant verification, the run tab and recovery. Keep previous runs with their original flows.
 
 Six classic PAD pages with Analyze, Create and Update. A confirmed write can change tenant configuration. Start in a separate flow on an authorized DEV tenant. Downloading this package makes no tenant or GitHub changes.
 
 ## One workbook and one review
 
 1. Install the six pages below. Run Main. The selector shows 14 checkboxes. Job-Specific Question Sets and Offer Templates are disabled with reasons. Application Field definitions and Application Field Values are separate choices.
-2. Choose the modules and operation. The selector requests the appropriate browser session, public API connection or both. For a mixed run use the exact same tenant ID in both. The Chrome extension still hosts the local planner for API-only selections.
+2. Choose the modules and operation. For mixed runs, verify the API connection, then enter the exact browser tenant ID from Settings and authorize both targets. If the identifiers differ, the service must independently confirm the browser ID for the connected company. The Chrome extension still hosts the local planner for API-only selections.
 3. Choose one workbook in **Implementation workbook**. Retain the usual named sheets for questions, sets, groups and email templates. For the seven additional API selections put the relevant rows in one visible, unmerged sheet named **API Bulk**. See the sample below. Leave the separate editor closed for this workflow.
-4. Start the plan. Review module counts, rows on hold, proposed changes, generated field activations, question defaults and target IDs in dashboard.html and plan.json. Correct any ambiguous matches. Analyze submits no saves. Create and Update ask once for the eligible combined plan. Declining sends no initial writes. A refreshed set plan that becomes eligible only after question changes needs a new decision because the scope changed.
+4. Start the plan. Follow **run.html** and open the report for module counts, held rows, defaults, field changes and target IDs. Analyze sends no saves. When the tab says **Action needed**, open the review in the same tab. Check each proposed change. Declining sends no initial writes. If a refreshed set plan becomes eligible after question changes it needs a new decision.
 5. Additional API rows run sequentially first with fresh checks and readback. The existing planner then handles groups, questions, sets and templates. These changes are not an atomic transaction. An uncertain API result stops later dispatch. Preserve the run folder, verify the target and inspect the API Bulk checkpoint before resuming. Prior verified changes remain in place.
 
 ### Workbook layout
@@ -31,7 +31,7 @@ Only checked modules can execute. A missing or invalid row may be held. Related 
 
 ## Access Groups with duplicate company names
 
-Install all six DEV8.1 pages together in a separate flow. Keep each older flow with its original run directory and checkpoints.
+Use all six DEV8.2 pages together. Keep older flows with their original directories and checkpoints.
 
 Use the **Access Groups** tab in `samples/Group_Company_Pairs.xlsx` as a layout example. The entries are fictional. The connected API tenant determines where actions run. The Company ID in a workbook row restricts which company values that Access Group covers.
 
@@ -62,15 +62,15 @@ Use the **Access Groups** tab in `samples/Group_Company_Pairs.xlsx` as a layout 
 1. Extract the entire ZIP. If permitted, run `./Test-Readiness.ps1` in Windows PowerShell 5.1. It checks file integrity, parses PowerShell and tests local routing and workbook rules. No credentials are required for this check.
 2. Create a new classic Power Automate Desktop flow with Power Fx disabled. Keep Main. Add five **global** subflows using the exact names below.
 3. Copy the entire text of each matching file in `pages` into its empty action canvas. Paste Main last. If your clipboard retains old text, use `./Copy-PAD-Page.ps1` in STA Windows PowerShell, if permitted. It checks the selected file and reads back the clipboard. Do not paste into a PowerShell action editor.
-4. Confirm all six tabs are present and the designer error list is clear. Run Main. The selector should show **API 5.1 DEV8** and **Analyze, Create, Update**. If you see Analyze only, stop and check all six tabs and the flow you opened. Use the six DEV8 pages together. The runtime is embedded.
+4. Confirm all six tabs are present and the designer error list is clear. Run Main. The selector should show **API 5.1 DEV8** and **Analyze, Create, Update**. If you see Analyze only, stop and check all six tabs and the flow you opened. Use the six DEV8.2 pages together. The runtime is embedded.
 
 | Paste order | Global subflow or Main | Static action count |
 |---|---|---:|
-| 1 | RuntimeSetup | 73 |
+| 1 | RuntimeSetup | 88 |
 | 2 | WorkbookReader | 38 |
-| 3 | LibraryLookupEngine | 185 |
+| 3 | LibraryLookupEngine | 205 |
 | 4 | DispatchRequest | 113 |
-| 5 | ReportEngine | 45 |
+| 5 | ReportEngine | 48 |
 | 6 | Main | 91 |
 
 ## Dependencies and recovery
@@ -100,7 +100,7 @@ For standalone work open **API inventory and editor** below the checkboxes. Sele
 
 ## Before running
 
-Use a separate flow and new DEV8.1 run directory. Keep your existing flow for rollback. You can use Create and Update directly. Analyze is optional. A preview is a plan and approval can make real changes. For existing sets, choose Update after reviewing the current IDs, assignments and inactive status. Keep the earlier flow and its run folders together for rollback. Restoring that flow cannot undo tenant changes.
+Use a separate flow and new DEV8.2 run directory. Keep your existing flow for rollback. You can use Create and Update directly. Analyze is optional. A preview is a plan and approval can make real changes. For existing sets, choose Update after reviewing the current IDs, assignments and inactive status. Keep the earlier flow and its run folders together for rollback. Restoring that flow cannot undo tenant changes.
 
 ## Check one DEV record
 
@@ -160,7 +160,7 @@ Job-Specific Question Sets, Application Field definitions and Offer Templates st
 - Keep your four previously created sets. Create only genuinely missing questions first. Use Update for existing sets. Review membership, organization criteria, branching and required flags before approval. Check Active carefully. An explicit Yes can trigger activation. Keep existing inactive test sets inactive until reviewed.
 - For a wording change, use the combined Update workflow above. For any remaining hold, inspect the exact source row and the library. For CATEGORY_REVIEW, check the explicit category for an unsupported value. Never assign a duplicate by position.
 - Approval covers eligible rows in the displayed batch. Other rows may be held. The batch is not atomic. A finished flow can include skipped or failed records.
-- For a lost response, check `%LOCALAPPDATA%\SR_Universal\Runs\<run ID>` and the target before continuing. Never repeat Save manually. Resume only a DEV8 checkpoint with the previous worker stopped, the same mode, modules and exact target. Reconnect if API credentials are required. An existing lock can require 120 seconds of inactivity. Resume can continue previously approved work. Never mix earlier checkpoints or pages.
+- For a lost response, check `%LOCALAPPDATA%\SR_Universal\Runs\<run ID>` and the target before continuing. Never repeat Save manually. Resume only a DEV8.2 checkpoint with the previous worker stopped, the same mode, modules and exact target. Reconnect if API credentials are required. An existing lock can require 120 seconds of inactivity. Resume can continue previously approved work. Never mix earlier checkpoints or pages.
 - Keep credentials out of workbooks. Workbooks and reports remain local and may contain business data.
 
 See VALIDATION.md for evidence and limitations. Windows PAD and live tenant acceptance remain open.

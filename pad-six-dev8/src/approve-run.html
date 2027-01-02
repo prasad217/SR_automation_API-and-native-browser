@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>● Action needed · Review changes</title>
+<style>body{background:#131416;color:#f6f6fa;font:16px/1.5 system-ui;margin:32px auto;max-width:960px;padding:0 22px}h1{color:#ffcf22}p{white-space:pre-wrap}td,th{padding:9px;border-bottom:1px solid #464649;text-align:left;overflow-wrap:anywhere}table{width:100%}footer{position:sticky;bottom:0;background:#1f2023;padding:18px}button{margin:10px 12px 0 0;padding:12px 18px;background:#343538;color:white;border:0;border-radius:6px;font-weight:bold}#yes{background:#ffcf22;color:#171717}button:disabled{opacity:.45}label{display:block}</style>
+<h1>Review proposed changes</h1><p id="summary"></p><table><thead><tr><th>Module</th><th>Record</th><th>Operation</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<footer><label><input type="checkbox" id="confirm" autocomplete="off"> I checked the target and authorize the eligible changes in this plan.</label>
+<button id="no">Decline</button><button disabled id="yes">Approve changes</button><p id="status" role="status"></p></footer>
+<script>
+const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__DATA__'),c=>c.charCodeAt(0))));
+const el=id=>document.getElementById(id);
+el('summary').textContent=data.message;
+for(const row of data.rows){const tr=document.createElement('tr');for(const k of ['module','name','operation','status']){const td=document.createElement('td');td.textContent=row[k];tr.append(td)}el('rows').append(tr)}
+let sent=false;el('confirm').checked=false;
+el('confirm').onchange=()=>el('yes').disabled=sent||!el('confirm').checked;
+async function decide(approve){
+ if(sent||(approve&&!el('confirm').checked))return;
+ sent=true;el('yes').disabled=el('no').disabled=el('confirm').disabled=true;
+ try{const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approve,token:data.token})});
+ if(!response.ok||!(await response.json()).ok)throw Error();
+ el('status').textContent='Decision received. Return to run.html to track the result.';if(history.length>1)history.back()}
+ catch{el('status').textContent='Decision status unknown or expired. Check run.html and the checkpoint. Do not submit again.'}
+}
+el('yes').onclick=()=>decide(true);el('no').onclick=()=>decide(false);
+</script></html>

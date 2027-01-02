@@ -2,7 +2,7 @@
 param([string]$Root,[string]$Ready,[switch]$SelectorOnly)
 $ErrorActionPreference='Stop'
 $env:LOCALAPPDATA=$Root
-$dest=Join-Path $Root 'SR_Universal/Runtime/v1.5.1-dev8.1'
+$dest=Join-Path $Root 'SR_Universal/Runtime/v1.5.1-dev8.2'
 [void][IO.Directory]::CreateDirectory($dest)
 Copy-Item "$PSScriptRoot/../runtime/*" $dest
 function Start-Process($FilePath,$ArgumentList){if($ArgumentList){[IO.File]::WriteAllText($Ready,$ArgumentList[1])}}
@@ -39,7 +39,8 @@ for($i=1;$i -le 40;$i++){
  if(!$tick.frame.settings.policy.studio -and $tick.frame.settings.mode -ne 'Analyze' -and $tick.kind -eq 'APPROVAL' -and @($tick.frame.plan.ops|Where-Object {$_.status -eq 'READY'}).Count){
   # Fixed synthetic approval fixture only. No browser, no outbound transport.
   $f=$tick.frame
-  if($f.settings.tenantId -cne 'demo123' -or $f.runDir -cne $dir -or $f.phase -ne 'APPROVAL' -or $f.settings.mode -notin @('Create','Update')){throw 'Invalid test plan'}
+  $expectedId=if($env:SR_TEST_MAPPED -eq '1'){'0123456789abcdef01234567'}else{'demo123'}
+  if($f.settings.tenantId -cne $expectedId -or $f.runDir -cne $dir -or $f.phase -ne 'APPROVAL' -or $f.settings.mode -notin @('Create','Update')){throw 'Invalid test plan'}
   Save-SRContext $f
   Write-SRReport $f $null ([IO.File]::ReadAllText("$dest/dashboard.html"))
   $f.phase='EXECUTE';$f.approvedFingerprint=$f.plan.fingerprint;$f.trace=@();$f.cursor=0

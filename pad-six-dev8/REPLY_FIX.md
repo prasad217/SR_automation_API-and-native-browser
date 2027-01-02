@@ -1,4 +1,4 @@
-# DEV8.1 • RuntimeSetup reply lock fix
+# DEV8.2 RuntimeSetup reply lock recovery
 
 Two independent runs stopped at RuntimeSetup line 8 while opening the local worker reply. One detailed exception confirms a Windows sharing violation. It does not name the other process. The worker atomically replaces the same file that PAD polls. A transient sharing conflict during that exchange can terminate the previous flow. The earlier test reader already handled the exception and masked the difference in the shipped PAD action.
 
@@ -6,12 +6,12 @@ Two independent runs stopped at RuntimeSetup line 8 while opening the local work
 
 1. Leave the failed run folders intact. Stop the original flow and verify it has stopped. Do not rerun an individual worker command or a failed Save.
 2. If Create or Update was approved, check the run's dashboard, journal and checkpoint for write intents and receipts. Reconcile affected records through read-only checks before authorizing any further writes. An unread reply leaves the result uncertain. A new Analyze run alone does not establish whether the earlier operation saved.
-3. For the DEV8.1 build with 205 actions in LibraryLookupEngine, replace only the RuntimeSetup action list with [RuntimeSetup.txt](pages/RuntimeSetup.txt). Expect 88 actions there and 580 overall. All five other pages and all 14 embedded assets are unchanged. For another version, install the complete six-page set in a separate classic flow.
+3. Install all six [DEV8.2 pages](START_HERE.md#install) in a separate classic flow. RuntimeSetup has 88 actions out of 583 overall.
 4. Check for designer errors. Save and start Main in Analyze. For a question-only workbook with standard tabs and inline answers, select the question-only tab option. Keep it off for external answer tabs or alternate names. For timing, use the lowest available designer Run delay and record the value. [Microsoft describes the per-action delay](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow).
 
 ## What changes
 
-Both reply reads have an [action-level retry](https://learn.microsoft.com/en-us/power-automate/desktop-flows/errors) of five retries at one-second intervals. No write, command submission or approval is inside the retry scope. After 12 fast polls returning WAIT, an embedded read-only check observes publication with delete sharing and checks the worker process. The checker returns a small status. PAD reads the actual result from disk. Look for a browser reference-resolution page or approval prompt during a long wait.
+Both reply reads have an [action-level retry](https://learn.microsoft.com/en-us/power-automate/desktop-flows/errors) of five retries at one-second intervals. No write, command submission or approval is inside the retry scope. After 12 fast polls returning WAIT, an embedded read-only check observes publication with delete sharing and checks the worker process. The checker returns a small status. PAD reads the actual result from disk. Look for a browser reference-resolution page or approval in run.html during a long wait.
 
 - WORKER_UNAVAILABLE means the recorded process could not be confirmed after a grace period. Check whether the worker exited or permissions blocked inspection.
 - REPLY_UNREADABLE means a sustained file-access failure. A persistent lock can also exhaust PAD's first read retries before the checker starts.

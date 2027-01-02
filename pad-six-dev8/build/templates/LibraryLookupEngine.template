@@ -8,7 +8,7 @@ ELSE
             SET ProgressText TO $'''Preparing library context for engine cycle %EngineCycle%'''
             IF EngineCycle = 1 THEN
                 SET PowershellOutput TO $''''''
-                SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\LibraryLookupEngine_BootSyncJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'d0efc4e8bddefd88305c545368e832d03278d50d4709331398af3e1dc28608c9\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+                SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.2\\LibraryLookupEngine_BootSyncJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'d0efc4e8bddefd88305c545368e832d03278d50d4709331398af3e1dc28608c9\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
     & $p $folder \'%FrameB64%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_BootSyncJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
@@ -125,7 +125,7 @@ ELSE
             END
             SET LibraryPacketJson TO $''''''
             SET PowershellOutput TO $''''''
-            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8ec2386a101863046b265885c35d30d76caf57beab5ba5ba59bd23a96f9aa7c2\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+            SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.2\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'8ec2386a101863046b265885c35d30d76caf57beab5ba5ba59bd23a96f9aa7c2\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
     & $p $folder \'%EngineCycle%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_LibraryPacketJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
@@ -155,7 +155,7 @@ ELSE
                 LOOP UploadIndex FROM 0 TO UploadLastIndex STEP 8
                     SET ProgressText TO $'''Uploading workbook context chunk %UploadIndex% / %UploadLastIndex% (zero-based)'''
                     SET PowershellOutput TO $''''''
-                    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\LibraryLookupEngine_UploadJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'9cb389334ad39359ccd8950847d082e4a2befa3e247034c2f8e0e1138acc328e\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+                    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.2\\LibraryLookupEngine_UploadJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'9cb389334ad39359ccd8950847d082e4a2befa3e247034c2f8e0e1138acc328e\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
     & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_UploadJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
@@ -229,7 +229,7 @@ ELSE
                     END
                     IF FlushBatch = True THEN
                         SET PowershellOutput TO $''''''
-                        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\\ReportEngine_AppendJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e4316be45faf67838688c7ff79325b627dba483876c6c42529eb398c95ccb0f6\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+                        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.2\\ReportEngine_AppendJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'e4316be45faf67838688c7ff79325b627dba483876c6c42529eb398c95ccb0f6\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
 %RunFolder%
 \'@
     & $p $folder \'%ReceiveId%\' \'%ReceiveKind%\' \'%ReceiveIndex%\' \'%ReceiveLength%\' \'%ReceiveBatch%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData permissions and restart the embedded Main.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File ReportEngine_AppendJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''

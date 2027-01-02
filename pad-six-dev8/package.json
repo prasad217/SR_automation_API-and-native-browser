@@ -1,6 +1,6 @@
 {
   "name": "sr-universal-configuration-automation",
-  "version": "1.5.1-dev8.1",
+  "version": "1.5.1-dev8.2",
   "private": true,
   "description": "Six-page Power Automate Desktop package. Node is only used for testing.",
   "scripts": {

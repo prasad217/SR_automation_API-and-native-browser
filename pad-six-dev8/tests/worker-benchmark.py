@@ -5,11 +5,11 @@ root=Path(__file__).resolve().parents[1]
 exe=os.getenv('SR_TEST_PWSH') or ('powershell.exe' if os.name=='nt' else 'pwsh')
 with tempfile.TemporaryDirectory() as temp:
  home=Path(temp)
- runtime=home/'SR_Universal'/'Runtime'/'v1.5.1-dev8.1'
+ runtime=home/'SR_Universal'/'Runtime'/'v1.5.1-dev8.2'
  shutil.copytree(root/'runtime',runtime)
  env=dict(os.environ,LOCALAPPDATA=temp,POWERSHELL_TELEMETRY_OPTOUT='1')
  run=home/'run';run.mkdir()
- head={'version':'1.5.1-dev8.1','runId':'synthetic','runDir':str(run),'phase':'DISCOVER','cursor':0,'trace':[],'settings':{'mode':'Analyze'}}
+ head={'version':'1.5.1-dev8.2','runId':'synthetic','runDir':str(run),'phase':'DISCOVER','cursor':0,'trace':[],'settings':{'mode':'Analyze'}}
  (run/'checkpoint.json').write_text(json.dumps(head),encoding='utf-8')
  token=uuid.uuid4().hex
  box=run/('worker-'+token);box.mkdir()

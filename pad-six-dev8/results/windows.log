@@ -3,7 +3,11 @@ Running powershell.exe -NoProfile -NonInteractive -Command $PSVersionTable.PSVer
 Running node --version
 v22.9.0
 Running python.exe tests/pages.py
-{'pages': {'DispatchRequest': {'bytes': 60214, 'actions': 113, 'ps': 3, 'longestLiteral': 7212}, 'LibraryLookupEngine': {'bytes': 60128, 'actions': 205, 'ps': 6, 'longestLiteral': 7212}, 'Main': {'bytes': 26244, 'actions': 91, 'ps': 0, 'longestLiteral': 7212}, 'ReportEngine': {'bytes': 48291, 'actions': 45, 'ps': 1, 'longestLiteral': 7212}, 'RuntimeSetup': {'bytes': 11333, 'actions': 73, 'ps': 3, 'longestLiteral': 3577}, 'WorkbookReader': {'bytes': 60447, 'actions': 38, 'ps': 1, 'longestLiteral': 7212}}, 'inlineScripts': 14, 'chunks': 10, 'bundleBytes': 157811, 'bundleSha256': 'b03e180e22339977d9095de4c02d8b063d4624805e1a6b8692099cae9d937be4', 'files': 14}
+{'pages': {'DispatchRequest': {'bytes': 60214, 'actions': 113, 'ps': 3, 'longestLiteral': 7212}, 'LibraryLookupEngine': {'bytes': 60128, 'actions': 205, 'ps': 6, 'longestLiteral': 7212}, 'Main': {'bytes': 25911, 'actions': 91, 'ps': 0, 'longestLiteral': 7212}, 'ReportEngine': {'bytes': 56081, 'actions': 48, 'ps': 1, 'longestLiteral': 7212}, 'RuntimeSetup': {'bytes': 14324, 'actions': 88, 'ps': 4, 'longestLiteral': 3577}, 'WorkbookReader': {'bytes': 60447, 'actions': 38, 'ps': 1, 'longestLiteral': 7212}}, 'inlineScripts': 15, 'chunks': 11, 'bundleBytes': 163580, 'bundleSha256': '2d5908a1df2339bf23edf6b78b16d693de6d57420bd2fa54b9a4f1f9f81ce9b4', 'files': 14}
+Running powershell.exe -NoProfile -NonInteractive -File tests/reply-lock.ps1
+PASS lock 350 ms. Windows error 32 reproduced, 1 failed read(s), complete JSON recovered.
+PASS lock 1450 ms. Windows error 32 reproduced, 2 failed read(s), complete JSON recovered.
+PASS embedded watcher, final reply after exit, dead worker, invalid reply, persistent lock. Inbox unchanged.
 Running python.exe tests/browser_guard.py
 { wrapped: true, syntaxErrors: 0, checksPassed: 81 }
 Running powershell.exe -NoProfile -NonInteractive -File Test-Readiness.ps1
@@ -19,7 +23,7 @@ Running powershell.exe -NoProfile -NonInteractive -File tests/public-api.ps1
 Running powershell.exe -NoProfile -NonInteractive -File tests/bulk-workers.ps1
 4 worker assertions passed: actual native runspace overlap, response count/status, input order, bounded wave
 Running powershell.exe -NoProfile -NonInteractive -File tests/bulk.ps1
-1000-row mock preview: 810 ms; 2 GETs; 0 writes
+1000-row mock preview: 691 ms; 2 GETs; 0 writes
 66 bulk checks passed
 Running powershell.exe -NoProfile -NonInteractive -File tests/bulk-workbook.ps1
 10 workbook ingestion checks passed
@@ -51,12 +55,14 @@ Create HALTED / Inspect API Bulk checkpoint before any new run 1 6 CANCELLED,WRI
 Create HALTED / Inspect API Bulk checkpoint before any new run 1 7 CANCELLED,WRITE_UNCONFIRMED,CANCELLED,CANCELLED,CANCELLED
 PASS studio 26
 Running python.exe tests/setup51.py
-PASS 14 files, 10 stages, conflict rejected. Cold 7.69s, warm 0.53s
+PASS 14 files, 11 stages, conflict rejected. Cold 7.36s, warm 0.47s
 Running node tests/host4.cjs
 PASS localhost selector, deferred XLSX import, generated engine transfer, PowerShell checkpoint, dashboard completion and zero writes ANALYSIS ONLY - no writes / PLANNED 1
 Running node tests/host4.cjs
 PASS localhost selector, deferred XLSX import, generated engine transfer, PowerShell checkpoint, dashboard completion and zero writes ANALYSIS ONLY - no writes / PLANNED 1
 Six operations finished on a single resident PowerShell worker
+Running node tests/mixed-identity.cjs
+PASS verified two identifiers, four selected modules, explicit decline and approval, no writes.
 Running node tests/application-selector.cjs
 PASS localhost API selector, field and offer inventory, company approval, create, rename, readback and repeat suppression.
 Running node --test tests/boundaries.cjs tests/worker-lock.test.cjs tests/bulk-local.test.cjs
@@ -64,52 +70,52 @@ TAP version 13
 # Subtest: async XHR polling sends one GET and stops before a write
 ok 1 - async XHR polling sends one GET and stops before a write
   ---
-  duration_ms: 218.0406
+  duration_ms: 219.2401
   ...
 # Subtest: tenant mismatch refuses the GET before network
 ok 2 - tenant mismatch refuses the GET before network
   ---
-  duration_ms: 34.7591
+  duration_ms: 29.6595
   ...
 # Subtest: grouping never absorbs writes, UI operations, public transport or changed identities
 ok 3 - grouping never absorbs writes, UI operations, public transport or changed identities
   ---
-  duration_ms: 0.6864
+  duration_ms: 0.6446
   ...
 # Subtest: mixed-module or unauthorized plans return to the dispatcher
 ok 4 - mixed-module or unauthorized plans return to the dispatcher
   ---
-  duration_ms: 0.2826
+  duration_ms: 0.2918
   ...
 # Subtest: duplicate IDs remain ambiguous when filtering dependencies
 ok 5 - duplicate IDs remain ambiguous when filtering dependencies
   ---
-  duration_ms: 1.3115
+  duration_ms: 1.0723
   ...
 # Subtest: at most twelve GETs per cycle
 ok 6 - at most twelve GETs per cycle
   ---
-  duration_ms: 0.7995
+  duration_ms: 0.2857
   ...
 # Subtest: an HTTP failure stops the read group
 ok 7 - an HTTP failure stops the read group
   ---
-  duration_ms: 0.3329
+  duration_ms: 0.1708
   ...
 # Subtest: uncertain writes retain their trace and receipt identity
 ok 8 - uncertain writes retain their trace and receipt identity
   ---
-  duration_ms: 0.4005
+  duration_ms: 0.2496
   ...
 # Subtest: real localhost selector: preview, explicit company approval, durable wave, resume authorization and complete
 ok 9 - real localhost selector: preview, explicit company approval, durable wave, resume authorization and complete
   ---
-  duration_ms: 3604.8913
+  duration_ms: 3611.3636
   ...
 # Subtest: two local processes cannot own and dispatch the same resumed run
 ok 10 - two local processes cannot own and dispatch the same resumed run
   ---
-  duration_ms: 1842.0473
+  duration_ms: 1697.6652
   ...
 1..10
 # tests 10
@@ -119,11 +125,11 @@ ok 10 - two local processes cannot own and dispatch the same resumed run
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 3734.7546
+# duration_ms 3715.691
 Running python.exe tests/regression.py
 api51 0 nd activation
   ---
-  duration_ms: 164.6392
+  duration_ms: 152.7226
   ...
 1..535
 # tests 535
@@ -133,29 +139,29 @@ api51 0 nd activation
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 12759.9206
+# duration_ms 12190.4299
  
 Running node tests/accept.cjs
-{"which":"api51","scenario":"update","requests":16,"writes":2,"cold":1,"groups":5,"inputChars":11664,"outputChars":95776,"uploadChunks":0,"downloadChunks":4,"engineCycles":12,"dispatchCalls":4,"batchedReads":12,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":2,"ASSIGNMENT_ID_MISMATCH":4},"result":{"UPDATED_VERIFIED":2,"ASSIGNMENT_ID_MISMATCH":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"updateRecheck","requests":52,"writes":6,"cold":2,"groups":14,"inputChars":42640,"outputChars":246668,"uploadChunks":0,"downloadChunks":9,"engineCycles":24,"dispatchCalls":8,"batchedReads":44,"compressedReceipts":0,"firstRunWrites":2,"prompts":0,"choiceCount":0,"plan":{"READY":6,"ASSIGNMENT_ID_MISMATCH":4,"EXISTING_VERIFIED":2},"result":{"UPDATED_VERIFIED":6,"ASSIGNMENT_ID_MISMATCH":4,"EXISTING_VERIFIED":2},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"updateSets","requests":36,"writes":4,"cold":1,"groups":9,"inputChars":30864,"outputChars":150948,"uploadChunks":0,"downloadChunks":5,"engineCycles":12,"dispatchCalls":4,"batchedReads":32,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"EXISTING_VERIFIED":2,"READY":4},"result":{"EXISTING_VERIFIED":2,"UPDATED_VERIFIED":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"update","requests":16,"writes":2,"cold":1,"groups":5,"inputChars":11660,"outputChars":95760,"uploadChunks":0,"downloadChunks":4,"engineCycles":12,"dispatchCalls":4,"batchedReads":12,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":2,"ASSIGNMENT_ID_MISMATCH":4},"result":{"UPDATED_VERIFIED":2,"ASSIGNMENT_ID_MISMATCH":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"updateRecheck","requests":52,"writes":6,"cold":2,"groups":14,"inputChars":42628,"outputChars":246672,"uploadChunks":0,"downloadChunks":9,"engineCycles":24,"dispatchCalls":8,"batchedReads":44,"compressedReceipts":0,"firstRunWrites":2,"prompts":0,"choiceCount":0,"plan":{"READY":6,"ASSIGNMENT_ID_MISMATCH":4,"EXISTING_VERIFIED":2},"result":{"UPDATED_VERIFIED":6,"ASSIGNMENT_ID_MISMATCH":4,"EXISTING_VERIFIED":2},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"updateSets","requests":36,"writes":4,"cold":1,"groups":9,"inputChars":30868,"outputChars":150916,"uploadChunks":0,"downloadChunks":5,"engineCycles":12,"dispatchCalls":4,"batchedReads":32,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"EXISTING_VERIFIED":2,"READY":4},"result":{"EXISTING_VERIFIED":2,"UPDATED_VERIFIED":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
 {"which":"api51","scenario":"decline","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2328,"outputChars":39692,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
-{"which":"api51","scenario":"updateMissing","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2332,"outputChars":39676,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"UPDATE_TARGET_MISSING":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
-{"which":"api51","scenario":"normal","requests":34,"writes":6,"cold":1,"groups":11,"inputChars":30160,"outputChars":139544,"uploadChunks":0,"downloadChunks":4,"engineCycles":16,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"fourSets","requests":28,"writes":4,"cold":1,"groups":9,"inputChars":25828,"outputChars":126396,"uploadChunks":0,"downloadChunks":3,"engineCycles":10,"dispatchCalls":4,"batchedReads":24,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":4},"result":{"CREATED_VERIFIED":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"updateMissing","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2332,"outputChars":39668,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"UPDATE_TARGET_MISSING":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"normal","requests":34,"writes":6,"cold":1,"groups":11,"inputChars":30168,"outputChars":139552,"uploadChunks":0,"downloadChunks":4,"engineCycles":16,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"fourSets","requests":28,"writes":4,"cold":1,"groups":9,"inputChars":25828,"outputChars":126404,"uploadChunks":0,"downloadChunks":3,"engineCycles":10,"dispatchCalls":4,"batchedReads":24,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":4},"result":{"CREATED_VERIFIED":4},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
 {"which":"api51","scenario":"missingUI","requests":0,"writes":0,"cold":1,"groups":0,"inputChars":2332,"outputChars":9880,"uploadChunks":0,"downloadChunks":0,"engineCycles":1,"dispatchCalls":0,"batchedReads":0,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"PREFLIGHT_HELD":4,"CATEGORY_REVIEW":2},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
-{"which":"api51","scenario":"unresolved","requests":28,"writes":5,"cold":2,"groups":9,"inputChars":63280,"outputChars":172336,"uploadChunks":0,"downloadChunks":9,"engineCycles":16,"dispatchCalls":7,"batchedReads":21,"compressedReceipts":0,"prompts":1,"choiceCount":1,"plan":{"READY":5,"INCOMPLETE_QUESTION_SET":1},"result":{"CREATED_VERIFIED":5,"INCOMPLETE_QUESTION_SET":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"holdSet","requests":28,"writes":5,"cold":2,"groups":9,"inputChars":63280,"outputChars":172224,"uploadChunks":0,"downloadChunks":9,"engineCycles":16,"dispatchCalls":7,"batchedReads":21,"compressedReceipts":0,"prompts":1,"choiceCount":1,"plan":{"READY":5,"USER_SKIPPED":1},"result":{"CREATED_VERIFIED":5,"USER_SKIPPED":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"reload","requests":34,"writes":6,"cold":2,"groups":11,"inputChars":58952,"outputChars":140832,"uploadChunks":0,"downloadChunks":4,"engineCycles":17,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"analyze","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2332,"outputChars":39716,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
-{"which":"api51","scenario":"lost","requests":15,"writes":3,"cold":1,"groups":4,"inputChars":11820,"outputChars":69456,"uploadChunks":0,"downloadChunks":4,"engineCycles":9,"dispatchCalls":5,"batchedReads":10,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":2,"NETWORK_UNCERTAIN":1},"sets":[20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"http409","requests":34,"writes":6,"cold":1,"groups":11,"inputChars":29000,"outputChars":121204,"uploadChunks":0,"downloadChunks":4,"engineCycles":16,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":2,"HTTP_409":4},"sets":[],"assignmentsMatch":null,"active":0}
-{"which":"api51","scenario":"drift","requests":32,"writes":5,"cold":1,"groups":10,"inputChars":24804,"outputChars":126896,"uploadChunks":0,"downloadChunks":4,"engineCycles":15,"dispatchCalls":7,"batchedReads":25,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":5,"STALE_QUESTION_DEPENDENCY":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"unresolved","requests":28,"writes":5,"cold":2,"groups":9,"inputChars":63280,"outputChars":172352,"uploadChunks":0,"downloadChunks":9,"engineCycles":16,"dispatchCalls":7,"batchedReads":21,"compressedReceipts":0,"prompts":1,"choiceCount":1,"plan":{"READY":5,"INCOMPLETE_QUESTION_SET":1},"result":{"CREATED_VERIFIED":5,"INCOMPLETE_QUESTION_SET":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"holdSet","requests":28,"writes":5,"cold":2,"groups":9,"inputChars":63272,"outputChars":172236,"uploadChunks":0,"downloadChunks":9,"engineCycles":16,"dispatchCalls":7,"batchedReads":21,"compressedReceipts":0,"prompts":1,"choiceCount":1,"plan":{"READY":5,"USER_SKIPPED":1},"result":{"CREATED_VERIFIED":5,"USER_SKIPPED":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"reload","requests":34,"writes":6,"cold":2,"groups":11,"inputChars":58952,"outputChars":140852,"uploadChunks":0,"downloadChunks":4,"engineCycles":17,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"analyze","requests":4,"writes":0,"cold":1,"groups":1,"inputChars":2332,"outputChars":39708,"uploadChunks":0,"downloadChunks":4,"engineCycles":1,"dispatchCalls":0,"batchedReads":4,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"lost","requests":15,"writes":3,"cold":1,"groups":4,"inputChars":11828,"outputChars":69464,"uploadChunks":0,"downloadChunks":4,"engineCycles":9,"dispatchCalls":5,"batchedReads":10,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":2,"NETWORK_UNCERTAIN":1},"sets":[20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"http409","requests":34,"writes":6,"cold":1,"groups":11,"inputChars":29008,"outputChars":121212,"uploadChunks":0,"downloadChunks":4,"engineCycles":16,"dispatchCalls":8,"batchedReads":26,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":2,"HTTP_409":4},"sets":[],"assignmentsMatch":null,"active":0}
+{"which":"api51","scenario":"drift","requests":32,"writes":5,"cold":1,"groups":10,"inputChars":24812,"outputChars":126900,"uploadChunks":0,"downloadChunks":4,"engineCycles":15,"dispatchCalls":7,"batchedReads":25,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":5,"STALE_QUESTION_DEPENDENCY":1},"sets":[20,20,20],"assignmentsMatch":true,"active":0}
 {"which":"api51","scenario":"activate","requests":50,"writes":10,"cold":1,"groups":15,"inputChars":53744,"outputChars":220000,"uploadChunks":0,"downloadChunks":6,"engineCycles":20,"dispatchCalls":12,"batchedReads":38,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":4}
 {"which":"api51","scenario":"missingActive","requests":0,"writes":0,"cold":1,"groups":0,"inputChars":2328,"outputChars":9660,"uploadChunks":0,"downloadChunks":0,"engineCycles":1,"dispatchCalls":0,"batchedReads":0,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"PREFLIGHT_HELD":4,"CATEGORY_REVIEW":2},"result":{},"sets":[],"assignmentsMatch":null,"active":0}
 {"which":"api51","scenario":"rateLimit","requests":1,"writes":0,"cold":1,"groups":1,"inputChars":2328,"outputChars":1700,"uploadChunks":0,"downloadChunks":0,"engineCycles":1,"dispatchCalls":0,"batchedReads":1,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{},"result":{"HTTP_429":1},"sets":[],"assignmentsMatch":null,"active":0}
-{"which":"api51","scenario":"rerun","requests":42,"writes":6,"cold":2,"groups":12,"inputChars":32492,"outputChars":188332,"uploadChunks":0,"downloadChunks":9,"engineCycles":17,"dispatchCalls":8,"batchedReads":34,"compressedReceipts":0,"firstRunWrites":6,"prompts":0,"choiceCount":0,"plan":{"READY":6,"EXISTING_VERIFIED":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
-{"which":"api51","scenario":"appeared","requests":31,"writes":5,"cold":1,"groups":10,"inputChars":24868,"outputChars":124976,"uploadChunks":0,"downloadChunks":4,"engineCycles":15,"dispatchCalls":7,"batchedReads":24,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":5,"DUPLICATE_CONFLICT":1},"sets":[0,20,20,20],"assignmentsMatch":false,"active":0}
+{"which":"api51","scenario":"rerun","requests":42,"writes":6,"cold":2,"groups":12,"inputChars":32500,"outputChars":188324,"uploadChunks":0,"downloadChunks":9,"engineCycles":17,"dispatchCalls":8,"batchedReads":34,"compressedReceipts":0,"firstRunWrites":6,"prompts":0,"choiceCount":0,"plan":{"READY":6,"EXISTING_VERIFIED":6},"result":{"CREATED_VERIFIED":6},"sets":[20,20,20,20],"assignmentsMatch":true,"active":0}
+{"which":"api51","scenario":"appeared","requests":31,"writes":5,"cold":1,"groups":10,"inputChars":24876,"outputChars":124976,"uploadChunks":0,"downloadChunks":4,"engineCycles":15,"dispatchCalls":7,"batchedReads":24,"compressedReceipts":0,"prompts":0,"choiceCount":0,"plan":{"READY":6},"result":{"CREATED_VERIFIED":5,"DUPLICATE_CONFLICT":1},"sets":[0,20,20,20],"assignmentsMatch":false,"active":0}
 Running node tests/selector51.cjs
 PASS unique Chrome selector probe and wrong-tab cases
 [ 'screening_questions', 'question_sets' ] Analyze [ 'start' ] 2 selected • Analyze • Browser
@@ -215,10 +221,10 @@ Create EXISTING_VERIFIED
 Update UPDATED_VERIFIED
 Update EXISTING_VERIFIED
 Running node tests/performance5.cjs
-1.5.1-dev8.1 median ms per four sets 1.51 library 1002 assignments 80
+1.5.1-dev8.2 median ms per four sets 1.34 library 1002 assignments 80
 Running node tests/questions.cjs
 PASS 20 Custom rows, 14 held for type, 4 Small jobs, 2 dropdowns with comma confirmation. Six verified creates, zero repeat saves, one same-ID update. Standard, invalid and struck exclusions passed.
-Synthetic sheet filter 51 to 2. Serialized workbook characters 56379 to 28899
+Synthetic sheet filter 51 to 2. Serialized workbook characters 56383 to 28903
 Running node tests/followup.cjs
 PASS same run, two verified question edits, separate approval for four existing sets, changed-ID rejected, all four updated with 80 assignments and inactive status
 Running node tests/roundtrip.cjs

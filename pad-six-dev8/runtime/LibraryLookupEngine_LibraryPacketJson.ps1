@@ -4,21 +4,22 @@ try{
 $dir=$padRunFolder
 $dir=[IO.Path]::GetFullPath($dir)
 if(!(Test-Path -LiteralPath $dir -PathType Container)){throw 'Run directory missing.'}
-$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.5.1-dev8.1'
+$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.5.1-dev8.2'
 function Get-SRVerifiedFile([string]$Name,[string]$Expected){
  $p=Join-Path $runtime $Name
  if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw ('Missing runtime file: '+$Name)}
  if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Expected){throw ('Runtime SHA-256 differs: '+$Name)}
  return $p
 }
-. (Get-SRVerifiedFile 'windows.ps1' '88bf53a2fe2dee1b9354eecfee0c37ec4fecb27b8cf1cda5dda505240765f52d')
+. (Get-SRVerifiedFile 'windows.ps1' 'bf0b91afe0a52cfc348b56f2a576d7c5e3ce3ffc58b3f9b803112c9dd2a75813')
 function Read-Checkpoint {
  $p=Join-Path $dir 'checkpoint.json'
  $f=Read-SRHead $p
- if($f.version -ne '1.5.1-dev8.1' -or !$f.runId -or [IO.Path]::GetFullPath([string]$f.runDir) -ine $dir){throw 'Run checkpoint identity differs.'}
+ if($f.version -ne '1.5.1-dev8.2' -or !$f.runId -or [IO.Path]::GetFullPath([string]$f.runDir) -ine $dir){throw 'Run checkpoint identity differs.'}
  return $f
 }
 function Set-Progress([string]$Stage,[string]$Detail){
+ Set-SRRunStatus $dir $Stage $Detail
  Write-SRAtomic (Join-Path $dir 'progress.json') (ConvertTo-Json -InputObject @{stage=$Stage;detail=$Detail;updatedAt=[DateTime]::UtcNow.ToString('o')} -Compress)
 }
 function PacketPath([string]$Id,[string]$Kind){
@@ -59,7 +60,7 @@ $packet=[Convert]::ToBase64String($mem.ToArray());$mem.Dispose()
 $id=[Guid]::NewGuid().ToString('N')
 $source=''
 if($hydrate){
-$source=[IO.File]::ReadAllText((Get-SRVerifiedFile 'LibraryLookupEngine.js' 'ff417aa6de2ddb506752afd62851a2fc35f062a4214c271a34d86db7c3dfd500'),[Text.Encoding]::UTF8)
+$source=[IO.File]::ReadAllText((Get-SRVerifiedFile 'LibraryLookupEngine.js' 'f8d32e2177c7e46ebc0bcd61789f91182ecc1835d57c1798563b8489928ad695'),[Text.Encoding]::UTF8)
 $marker="const frame=decode('__SR_FRAME_PACKET__');"
 if(!$source.Contains($marker)){throw 'Library adapter marker differs.'}
 }
@@ -145,9 +146,9 @@ function startTransfer(id,parts,length,data){
   const cold=typeof __SRPadTick==='function';
   const warm=window.__sr51;
   const clock=Date.now();
-  const invoke=cold?__SRPadTick:(warm&&warm.key===target&&warm.build==='7c1ba160533945d42619f1a254541d22756409fe49a49e2efbf161a2de766cef'&&window.__SRBuild===warm.build&&warm.engine===window.SRUniversal&&warm.bridge===window.SRBridge?warm.invoke:null);
+  const invoke=cold?__SRPadTick:(warm&&warm.key===target&&warm.build==='6f906a7d31cc00c056c6c5a2aaac3e43dd487cfc317b8ebcbc90bba2442afc2d'&&window.__SRBuild===warm.build&&warm.engine===window.SRUniversal&&warm.bridge===window.SRBridge?warm.invoke:null);
   const step=invoke?await SRCollectReads(context||frame,invoke,(...a)=>window.SRBrowser.dispatch(...a),id):{kind:'NEED_CONTEXT',frame};
-  if(cold && !['ERROR','NEED_CONTEXT'].includes(step.kind))window.__sr51={key:target,build:'7c1ba160533945d42619f1a254541d22756409fe49a49e2efbf161a2de766cef',engine:window.SRUniversal,bridge:window.SRBridge,invoke};
+  if(cold && !['ERROR','NEED_CONTEXT'].includes(step.kind))window.__sr51={key:target,build:'6f906a7d31cc00c056c6c5a2aaac3e43dd487cfc317b8ebcbc90bba2442afc2d',engine:window.SRUniversal,bridge:window.SRBridge,invoke};
   if(step.kind==='COMPLETE'||step.kind==='ERROR')delete window.__sr51;
   step.browserMs=Date.now()-clock;
   const f=step.frame;

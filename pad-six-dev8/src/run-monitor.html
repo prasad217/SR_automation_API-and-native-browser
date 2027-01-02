@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Running · Config Studio</title>
+<link rel="icon" id="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#f5f6f8;font:16px/1.55 system-ui}main{max-width:1050px;margin:6vh auto;padding:0 26px}header,.split,nav{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:center}header{border-bottom:1px solid #414348;padding-bottom:18px}small,header span,#meta,time,footer{color:#b5b8c1}strong{color:#ffcf22;font-weight:650}h1{font-size:clamp(25px,4vw,40px);line-height:1.2;margin:16px 0 8px}section{margin:30px 0;padding:26px;background:#202125;border:1px solid #373940;border-radius:14px;border-top:4px solid #e6b638}section[data-kind=wait]{border-top-color:#ffa564}section[data-kind=done]{border-top-color:#65d7ae}section[data-kind=error]{border-top-color:#f38989}p{overflow-wrap:anywhere}time{font-variant-numeric:tabular-nums}a{color:#ffda63;font-weight:600}#act{background:#ffd331;color:#181819;text-decoration:none;border-radius:7px;padding:12px 18px}nav{justify-content:flex-start;margin-top:24px}#stale{color:#ffcd9b}li{padding:8px 0;display:flex;gap:20px;border-bottom:1px solid #333}li time{min-width:90px}ul{padding:0}h2{font-size:19px}footer{font-size:14px}[hidden]{display:none!important}
+</style></head>
+<body><main><header><strong>Config Automation Studio</strong><span id="run"></span><time id="elapsed"></time></header>
+<p id="meta"></p>
+<section id="panel"><div class="split"><strong id="badge">CONNECTING</strong><time id="age"></time></div>
+<h1 id="stage" role="status">Reading run status…</h1><p id="detail"></p>
+<p id="stale"></p><nav><a id="act" hidden>Review</a><a id="report" target="details" href="dashboard.html" hidden>View report</a><a id="timing" target="details" href="timing.html" hidden>View timings</a></nav>
+</section>
+<iframe title="Run details" name="details" id="details" hidden style="width:100%;height:65vh;border:0"></iframe><h2>Recent activity</h2><ul id="events"></ul>
+<footer>Live updates come from this run folder. Return here after reviewing a decision. Closing this tab does not stop PAD. Reopen run.html to continue checking progress.</footer>
+</main><script>
+const $=id=>document.getElementById(id),duration=n=>{const s=Math.max(0,Math.floor(n/1000));return Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'};
+let last='',state=null,timer;
+for(const k of ['timing','report'])$(k).onclick=()=>{$('details').hidden=false};
+function tick(){
+ if(!state)return;
+ const age=Date.now()-Date.parse(state.at);
+ $('age').textContent=state.end?'Last update '+new Date(state.at).toLocaleTimeString():'Last update '+duration(age)+' ago';
+ $('elapsed').textContent=duration((state.end?Date.parse(state.at):Date.now())-Date.parse(state.start))+' elapsed';
+ const expired=state.until&&Date.now()>=Date.parse(state.until);
+ $('stale').textContent=expired?'Review window elapsed. Check PAD before restarting.':state.until?'Review closes in '+duration(Date.parse(state.until)-Date.now()):age>90000&&!state.end?'No recent update. Check the current PAD action before restarting.':'';
+ if(expired)$('act').hidden=true;
+}
+window.srStatus=b64=>{
+ const s=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));
+ if(last===s.at)return;
+ state=s;last=s.at;
+ $('run').textContent=s.run;$('meta').textContent=s.meta;
+ $('panel').dataset.kind=s.kind;
+ const label={wait:'Action needed',done:'Finished',error:'Check run',active:'Running'}[s.kind];
+ document.title=(s.kind==='wait'?'● ':'')+label+' · '+s.stage;
+ $('icon').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="'+({wait:'#ff752f',active:'#ffcf22',done:'#65d7ae',error:'#ff5555'}[s.kind])+'"/></svg>');
+ $('badge').textContent=label.toUpperCase();$('stage').textContent=s.stage;$('detail').textContent=s.detail;
+ $('report').hidden=!s.report;$('timing').hidden=!s.timing;
+ $('act').hidden=true;$('act').removeAttribute('href');
+ if(s.kind==='wait'&&/^http:\/\/127\.0\.0\.1:\d+\/run\/[a-f0-9]{32}$/.test(s.link)){$('act').href=s.link;$('act').textContent=s.action;$('act').hidden=false}
+ $('events').replaceChildren();
+ for(const e of s.events){const li=document.createElement('li'),t=document.createElement('time');t.textContent=new Date(e.at).toLocaleTimeString();li.append(t,document.createTextNode(e.stage));$('events').append(li)}
+ tick();
+};
+function poll(){
+ clearTimeout(timer);
+ const script=document.createElement('script');script.src='run-state.js?v='+Date.now();
+ script.onload=script.onerror=()=>{script.remove();tick();timer=setTimeout(poll,2000)};document.head.append(script);
+}
+window.addEventListener('pageshow',()=>{last='';$('act').hidden=true;poll()});
+</script></body></html>

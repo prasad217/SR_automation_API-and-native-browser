@@ -1,12 +1,14 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),z=require('node:zlib'),{spawn}=require('node:child_process'),assert=require('node:assert/strict'),F=require('./synthetic-server.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'sr-roundtrip-')),s=new F.SyntheticServer(root);
+const mapped=process.env.SR_TEST_MAPPED==='1',browserID=mapped?'0123456789abcdef01234567':'demo123';
 const departments=[],groups=[],templates=[],base='/settings/api/communication-templates',v2='/message-templates-api/v2/message-templates',access='/configuration/access-groups';
 function fixture(method,path,body){
  if(method==='POST'&&path==='/configuration/departments')return departments[0]={...body,id:'dep1'};
  if(method==='GET'){
   if(path==='/configuration/departments')return {content:departments,totalFound:departments.length};
   if(path==='/configuration/departments/dep1')return departments[0];
+  if(path==='/configuration/job-ad-fields'&&mapped)return {companyId:browserID,fields:{}};
   if(path==='/configuration/company')return {identifier:'demo123',name:'Synthetic'};
   if(path==='/configuration/job-properties')return {content:[{...s.field(),key:'Country',values:undefined}],totalFound:1};
   if(path==='/configuration/job-properties/country/values')return {content:s.field().values.slice(0,2),totalFound:2,nextPageId:null};
@@ -58,7 +60,7 @@ async function run(mode,expected,writeCount,module='screening_questions'){
    const login=await fetch(url,{method:'POST',headers:{Origin:new URL(url).origin,'Content-Type':'application/json'},body:JSON.stringify({action:'connect',authMode:'key',apiKey:'fictional-key-for-testing-only',csrf})});
    assert.equal(login.status,200,await login.text());
   }
-  const res=await fetch(url,{method:'POST',headers:{Origin:new URL(url).origin,'Content-Type':'application/json'},body:JSON.stringify({action:'start',fileName:'dev.xlsx',workbook,csrf,browserConfirm:module!=='studioOnly',modules:unified?(module==='studioOnly'?['departments']:['departments','screening_questions','job_specific_questions','question_sets']):[module],mode,tenant:'demo123',apiCompany:'demo123',apiConfirm:true})});
+  const res=await fetch(url,{method:'POST',headers:{Origin:new URL(url).origin,'Content-Type':'application/json'},body:JSON.stringify({action:'start',fileName:'dev.xlsx',workbook,csrf,browserConfirm:module!=='studioOnly',modules:unified?(module==='studioOnly'?['departments']:['departments','screening_questions','job_specific_questions','question_sets']):mapped?['access_groups','screening_questions','job_specific_questions','question_sets']:[module],mode,tenant:browserID,apiCompany:'demo123',apiConfirm:true})});
   assert.equal(res.status,200,await res.text());
   function mock(q){if(q.write){writes++;assert(writes<=writeCount)}if(q.path.startsWith(base)||q.path.startsWith('/settings/api/required-merge-fields'))return {status:200,body:structuredClone(fixture(q.method,q.path.split('?')[0],q.body))};return s.handle(q)}
   const cx=vm.createContext({Blob,TextEncoder,TextDecoder,Response,CompressionStream,DecompressionStream,atob,btoa,crypto,setTimeout,mock});cx.window=cx;

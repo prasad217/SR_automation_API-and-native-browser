@@ -9,7 +9,7 @@ async function run(fn){
  try{await fn(s)}finally{await s.close();fs.rmSync(dir,{recursive:true,force:true})}
 }
 function page(data){
- const html=fs.readFileSync(path.join(__dirname,'../src/windows.ps1'),'utf8').match(/<!doctype html>[\s\S]*?<\/html>/i)[0];
+ const html=fs.readFileSync(path.join(__dirname,'../src/windows.ps1'),'utf8').split('function Show-SRResolution(')[1].match(/<!doctype html>[\s\S]*?<\/html>/i)[0];
  let submitted;
  const dom=new JSDOM(html.replace('__DATA__',Buffer.from(JSON.stringify(data)).toString('base64')),{runScripts:'dangerously',beforeParse(w){w.TextDecoder=TextDecoder;w.fetch=async(url,opts)=>{submitted=JSON.parse(opts.body);return {ok:true}}}});
  const d=dom.window.document;

@@ -4,21 +4,22 @@ try{
 $dir=$padRunFolder
 $dir=[IO.Path]::GetFullPath($dir)
 if(!(Test-Path -LiteralPath $dir -PathType Container)){throw 'Run directory missing.'}
-$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.5.1-dev8.1'
+$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.5.1-dev8.2'
 function Get-SRVerifiedFile([string]$Name,[string]$Expected){
  $p=Join-Path $runtime $Name
  if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw ('Missing runtime file: '+$Name)}
  if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Expected){throw ('Runtime SHA-256 differs: '+$Name)}
  return $p
 }
-. (Get-SRVerifiedFile 'windows.ps1' '88bf53a2fe2dee1b9354eecfee0c37ec4fecb27b8cf1cda5dda505240765f52d')
+. (Get-SRVerifiedFile 'windows.ps1' 'bf0b91afe0a52cfc348b56f2a576d7c5e3ce3ffc58b3f9b803112c9dd2a75813')
 function Read-Checkpoint {
  $p=Join-Path $dir 'checkpoint.json'
  $f=Read-SRHead $p
- if($f.version -ne '1.5.1-dev8.1' -or !$f.runId -or [IO.Path]::GetFullPath([string]$f.runDir) -ine $dir){throw 'Run checkpoint identity differs.'}
+ if($f.version -ne '1.5.1-dev8.2' -or !$f.runId -or [IO.Path]::GetFullPath([string]$f.runDir) -ine $dir){throw 'Run checkpoint identity differs.'}
  return $f
 }
 function Set-Progress([string]$Stage,[string]$Detail){
+ Set-SRRunStatus $dir $Stage $Detail
  Write-SRAtomic (Join-Path $dir 'progress.json') (ConvertTo-Json -InputObject @{stage=$Stage;detail=$Detail;updatedAt=[DateTime]::UtcNow.ToString('o')} -Compress)
 }
 if($Resident){
@@ -26,13 +27,13 @@ if($Resident){
  $folder=Join-Path $dir ('worker-'+$Resident)
  $owner=Join-Path $dir 'current-worker'
  $files=@{
-  'LibraryLookupEngine_LibraryPacketJson'=@(1,'641a41d9741773ef75d05c79e16de70817afa52d83393290a47692730c1aecd6')
+  'LibraryLookupEngine_LibraryPacketJson'=@(1,'5d7ede5c5f23be9b90803c74f4c564bec64a0af018241fc3858efa3cd105cca7')
   'LibraryLookupEngine_UploadJson'=@(4,'47874fe5706c2a5c07822f33c0f2a9a506b07ce1c41dac983f242a9541bd9797')
   'ReportEngine_AppendJson'=@(5,'83a37984058ed92cf0f2e194b05324f3d6d2f0458276f2262204f89c8ccc0079')
-  'DispatchRequest_DispatchPacketJson'=@(0,'63903184cf1ed4eb47966eadce031794f2114a3803db20a2364bd860dcb9b6fe')
+  'DispatchRequest_DispatchPacketJson'=@(0,'3fbfbf25d11e7ce28d1ee924180d59c52b8298162f64865e2902477258d98da0')
   'DispatchRequest_AppendJson'=@(5,'cc2a4f61d973e4fd3426b78599463d9464b615484d98af210a9bf9dd6ae1af58')
-  'DispatchRequest_ControlJson'=@(7,'3b0e46670a7ab3e60281c429e0b8ff598ae77aa68430e346158af9b2032f7098')
-  'ReportEngine_ControlJson'=@(8,'d8f6f5bb247bad47c231afd9cdd974923e372f0667d15c777d7956c38026cfaa')
+  'DispatchRequest_ControlJson'=@(7,'2f77f951b990a72217a727fa5f812f571633bc4b71d93c6e8ce4a23519c42915')
+  'ReportEngine_ControlJson'=@(8,'8804981bdde59f87e5bf58c3162d485e5bc6db962f7ddb3bdeeee86a79fbc7fa')
  }
  foreach($tag in $files.Keys){$null=Get-SRVerifiedFile ($tag+'.ps1') $files[$tag][1]}
  $stop=Join-Path $folder 'stop'
@@ -58,6 +59,8 @@ if($Resident){
   try{
    if($msg.Length -gt 16777216 -or !$files.ContainsKey($tag) -or $pieces.Length -ne (2+$files[$tag][0])){throw 'Invalid local operation'}
    $scriptFile=Get-SRVerifiedFile ($tag+'.ps1') $files[$tag][1]
+   if($tag -eq 'LibraryLookupEngine_UploadJson'){Set-SRRunStatus $dir 'UPLOAD' ('Sending from piece '+([int]$pieces[2]+1)+' of '+[math]::Ceiling([long]$pieces[3]/65536.0))}
+   if($tag -eq 'ReportEngine_AppendJson'){Set-SRRunStatus $dir 'RECEIVE' ('Receiving through piece '+([int]$pieces[3]+1)+' of '+[math]::Ceiling([long]$pieces[4]/12000.0))}
    $params=@($dir)
    if($pieces.Length -gt 2){$params+=$pieces[1..($pieces.Length-2)]}
    $answer=& $scriptFile @params
@@ -66,6 +69,7 @@ if($Resident){
   }catch{$state='ERROR';$answer=@{status='ERROR';message='Local worker failed. Inspect the checkpoint before resuming.'}|ConvertTo-Json -Compress}
   try{Add-SRJournal $dir @{event='WORKER_TIMING';at=[datetime]::UtcNow.ToString('o');action=$tag;sequence=$n;elapsedMs=$clock.ElapsedMilliseconds}}catch{}
   for($i=0;$i -lt 20;$i++){try{Write-SRAtomic $reply $answer;break}catch{if($i -eq 19){throw};Start-Sleep -Milliseconds 40}}
+  if($state -eq 'ERROR'){Set-SRRunStatus $dir 'ERROR' ('Check PAD and the saved checkpoint. Step '+$tag)}
   if($state -in @('ERROR','COMPLETE','CANCELLED','HALTED') -or $state -match '^(ANALYSIS ONLY|CHECK WORKBOOK|NO WRITES|FINISHED /)'){return}
  }
 }

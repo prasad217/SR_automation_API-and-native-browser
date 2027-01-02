@@ -86,7 +86,7 @@ async function compare(which,scenario){
   }
   if(["unresolved","holdSet"].includes(scenario))input.sheets[1].rows[3].cells.B={value:"Unknown",raw:"Unknown"};
   let saved,ctx=F.frame(input,settings);
-  ctx.version='1.5.1-dev8.1';ctx.runId='20261230_120000_aaaaaaaa';ctx.runDir='fixture';
+  ctx.version='1.5.1-dev8.2';ctx.runId='20261230_120000_aaaaaaaa';ctx.runDir='fixture';
   const compact=o=>{const {plan,model,inventory,workbook,choices,resolution,...rest}=o;return {...rest,bridge:true,objectKey:plan?.ops?.[o.cursor]?.key||o.objectKey||'discovery'}};
   let f=compact(ctx); f.contextHash='a'.repeat(64);f.contextFile='fixture.json';
   for(let t=0;t<200;t++){
@@ -109,7 +109,7 @@ async function compare(which,scenario){
    if(step.kind==='COMPLETE'){
     if(['rerun','updateRecheck'].includes(scenario) && !harness.metrics.firstRunWrites){
      harness.metrics.firstRunWrites=log.filter(q=>q.write).length;
-     ctx=F.frame(structuredClone(input),settings);ctx.version='1.5.1-dev8.1';ctx.runId='20261230_120000_bbbbbbbb';ctx.runDir='fixture2';
+     ctx=F.frame(structuredClone(input),settings);ctx.version='1.5.1-dev8.2';ctx.runId='20261230_120000_bbbbbbbb';ctx.runDir='fixture2';
      f=compact(ctx);f.contextHash='b'.repeat(64);f.contextFile='fixture2.json';continue;
     }
     break;

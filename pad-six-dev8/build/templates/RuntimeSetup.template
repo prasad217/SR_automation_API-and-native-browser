@@ -42,7 +42,7 @@ ELSE
         SET PowershellOutput TO $''''''
         SET LocalScriptText TO $'''try{
 $ErrorActionPreference=\'Stop\'
-$dest=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\'
+$dest=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.2\'
 $expected=@{
  \'DispatchRequest.js\'=\'2cef91709b1cf7df84b1787dd5974b20f1317e561916af9a224c1ccc2885b0c3\'
  \'DispatchRequest_AppendJson.ps1\'=\'cc2a4f61d973e4fd3426b78599463d9464b615484d98af210a9bf9dd6ae1af58\'
@@ -131,7 +131,7 @@ if($token -cnotmatch \'^[a-f0-9]{32}$\'){throw \'Invalid stage identifier\'}
 $stage=Join-Path $env:LOCALAPPDATA (\'SR_Universal\\InstallStage\\\'+$token)
 $file=Join-Path $stage \'assets.zip\'
 $ErrorActionPreference=\'Stop\'
-$dest=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.1\'
+$dest=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.5.1-dev8.2\'
 $expected=@{
  \'DispatchRequest.js\'=\'2cef91709b1cf7df84b1787dd5974b20f1317e561916af9a224c1ccc2885b0c3\'
  \'DispatchRequest_AppendJson.ps1\'=\'cc2a4f61d973e4fd3426b78599463d9464b615484d98af210a9bf9dd6ae1af58\'

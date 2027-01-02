@@ -1,6 +1,6 @@
 try {
 $ErrorActionPreference='Stop'
-$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.5.1-dev8.1'
+$runtime=Join-Path $env:LOCALAPPDATA 'SR_Universal\Runtime\v1.5.1-dev8.2'
 $expected=@{
  'LibraryLookupEngine.js'='59c5f85a049bd58ca29d1a2d1ce896549f1c7510cf9b4e4aaad7c7ab81a8f0de'
  'DispatchRequest.js'='2cef91709b1cf7df84b1787dd5974b20f1317e561916af9a224c1ccc2885b0c3'

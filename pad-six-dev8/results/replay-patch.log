@@ -1,4 +1,4 @@
 { uploadChunks: 49, returnChunks: 14, uploadCalls: 7, returnCalls: 2 }
 { uploadChunks: 2, returnChunks: 20, uploadCalls: 1, returnCalls: 3 }
 { uploadChunks: 2, returnChunks: 20, uploadCalls: 1, returnCalls: 3 }
-{"version":"1.5.1-dev8.1","calls":17,"pollMs":50,"elapsedMs":3553,"workerMs":1154,"byteEquality":true}
+{"version":"1.5.1-dev8.2","calls":17,"pollMs":50,"elapsedMs":3763,"workerMs":1311,"byteEquality":true}
