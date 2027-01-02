@@ -1,0 +1,96 @@
+SET ProgressText TO $'''Preparing library context for engine cycle %EngineCycle%'''
+IF EngineCycle = 1 THEN
+    SET PowershellOutput TO $''''''
+    SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_BootSyncJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'2115a9879e8508d8759343d89492a986c3d4a1e19112c6ad2615948bc72677a4\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%FrameB64%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_BootSyncJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+    Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+    SET BootSyncJson TO PowershellOutput
+    SET LocalScriptText TO $''''''
+    SET PowershellOutput TO $''''''
+    IF BootSyncJson = $'''''' THEN
+        EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+    END
+    Variables.ConvertJsonToCustomObject Json: BootSyncJson CustomObject=> BootSync
+    IF BootSync['status'] = $'''ERROR''' THEN
+        EXIT Code: 1 ErrorMessage: BootSync['message']
+    END
+END
+SET LibraryPacketJson TO $''''''
+SET PowershellOutput TO $''''''
+SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_LibraryPacketJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'1d05e541be6bb8e0d2f465b5160267f6398f8d75f4b6589cad61831e1d068c19\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%EngineCycle%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_LibraryPacketJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+SET LibraryPacketJson TO PowershellOutput
+SET LocalScriptText TO $''''''
+SET PowershellOutput TO $''''''
+IF LibraryPacketJson = $'''''' THEN
+    EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+END
+Variables.ConvertJsonToCustomObject Json: LibraryPacketJson CustomObject=> LibraryPacket
+IF LibraryPacket['status'] = $'''ERROR''' THEN
+    EXIT Code: 1 ErrorMessage: LibraryPacket['message']
+END
+SET LibraryTransferId TO LibraryPacket['id']
+SET LibraryLength TO LibraryPacket['length']
+SET LibraryHash TO LibraryPacket['hash']
+SET UploadLastIndex TO LibraryPacket['lastIndex']
+SET LibraryScript TO LibraryPacket['script']
+IF UploadLastIndex >= 0 THEN
+    LOOP UploadIndex FROM 0 TO UploadLastIndex STEP 1
+        SET ProgressText TO $'''Uploading workbook context chunk %UploadIndex% / %UploadLastIndex% (zero-based)'''
+        SET PowershellOutput TO $''''''
+        SET LocalScriptText TO $'''$ErrorActionPreference=\'Stop\'; $stage=\'LOCATE\'; try { $p=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.5-api4.3\\LibraryLookupEngine_UploadJson.ps1\'; if(!(Test-Path -LiteralPath $p -PathType Leaf)){throw \'missing\'}; $stage=\'HASH\'; if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine \'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'){throw \'changed\'}; $stage=\'START\'; $folder=@\'
+%RunFolder%
+\'@
+    & $p $folder \'%LibraryTransferId%\' \'%UploadIndex%\' \'%LibraryLength%\' \'%LibraryHash%\'; } catch { $msg=if($stage -eq \'LOCATE\'){\'RUNTIME_MISSING_OR_UNREADABLE - Check LocalAppData and run Install-Runtime.ps1 from the extracted package.\'}elseif($stage -eq \'HASH\'){\'RUNTIME_HASH_ERROR - Verify the installed version. Do not overwrite a mismatch.\'}else{\'RUNTIME_START_ERROR - Check PowerShell script permissions and version with IT.\'}; Write-Output (@{status=\'ERROR\';message=($msg+\' File LibraryLookupEngine_UploadJson.ps1. \'+$_.Exception.GetType().Name)} | ConvertTo-Json -Compress) }'''
+        Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+        SET UploadJson TO PowershellOutput
+        SET LocalScriptText TO $''''''
+        SET PowershellOutput TO $''''''
+        IF UploadJson = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''PowerShell returned no output. Inspect the highlighted action; resume the checkpoint if execution may have started.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: UploadJson CustomObject=> UploadChunk
+        IF UploadChunk['status'] = $'''ERROR''' THEN
+            EXIT Code: 1 ErrorMessage: UploadChunk['message']
+        END
+        SET UploadScript TO UploadChunk['script']
+        WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: UploadScript Result=> UploadAck
+        IF UploadAck <> $'''OK''' THEN
+            EXIT Code: 1 ErrorMessage: $'''Browser rejected the context chunk. Stop and resume the saved checkpoint.'''
+        END
+    END
+END
+SET ProgressText TO $'''Running library analysis (cycle %EngineCycle%)'''
+WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: LibraryScript Result=> TransferStart
+SET TransferPoll TO $'''function ExecuteScript(){const s=window.__srTransfer;return JSON.stringify(s&&s.id===\'%LibraryTransferId%\'?s.result:{status:\'ERROR\',message:\'Browser page changed during analysis.\'});}'''
+LOOP TransferIndex FROM 1 TO 600 STEP 1
+    WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: TransferPoll Result=> TickInfoJson
+    Variables.ConvertJsonToCustomObject Json: TickInfoJson CustomObject=> TickInfo
+    IF TickInfo['status'] = $'''READY''' THEN
+        EXIT LOOP
+    END
+    IF TickInfo['status'] = $'''ERROR''' THEN
+        EXIT Code: 1 ErrorMessage: TickInfo['message']
+    END
+    WAIT 0.2
+END
+IF TickInfo['status'] <> $'''READY''' THEN
+    EXIT Code: 1 ErrorMessage: $'''Browser analysis timed out. Check progress.json and resume the checkpoint.'''
+END
+SET TickCodec TO TickInfo['codec']
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}

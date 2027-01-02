@@ -1,0 +1,181 @@
+IF SixMode = $'''CheckPages''' THEN
+    SET PageReceipt TO $'''Six44-d6e28a3725f5-RuntimeSetup'''
+ELSE
+    IF SixMode = $'''Inspect''' THEN
+        SET PowershellOutput TO $''''''
+        SET LocalScriptText TO $'''try{
+$ErrorActionPreference=\'Stop\'
+$dest=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.6-api4.4\'
+$expected=@{
+ \'DispatchRequest.js\'=\'727b1c2f366ca85da5dddae61361225352da32158bb5b56affe4b0d020ba6068\'
+ \'DispatchRequest_AppendJson.ps1\'=\'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'
+ \'DispatchRequest_ControlJson.ps1\'=\'593f01f2e9459d49139be10cf4ad5e297f355c83b32b7e7168684bd6ddbf3ad4\'
+ \'DispatchRequest_DispatchPacketJson.ps1\'=\'a65bb5bddecf83ad7034fecea01ae824f9e46cb983f339c30ebbef1db5a23043\'
+ \'LibraryLookupEngine.js\'=\'ae523110631c89cdf6558546f03714e1d895485e3448aa7b019ef8f2b883721a\'
+ \'LibraryLookupEngine_BootSyncJson.ps1\'=\'4da9bd4276618f982810e370dcef7fbcd4c388b6fb097c4836c84396a8e5c0d3\'
+ \'LibraryLookupEngine_LibraryPacketJson.ps1\'=\'9b7c4fcfe52b9a78d45f48cf9fe116442dd1ffbbe30817f8669a2dd6f232cf1d\'
+ \'LibraryLookupEngine_UploadJson.ps1\'=\'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'
+ \'ReportEngine_AppendJson.ps1\'=\'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'
+ \'ReportEngine_ControlJson.ps1\'=\'5ad672ed07c3da29201b48b99919de01dc6cbb46c944565fb19aa3d09cf148da\'
+ \'WorkbookReader_BootJson.ps1\'=\'8eab740ff699cd8a933b13920e07fd925961d107a83f1e78c25e1dc686c2996b\'
+ \'dashboard.html\'=\'2abb1c19fc150ba3d80f3e5fe32740674319d5192316d2705b29a92129ad98d2\'
+ \'operation-selector.html\'=\'d80078ffb0597137179e0c78961c5cf01b16d6bdb00f75ae1369e71d73a94a84\'
+ \'windows.ps1\'=\'45e633d21e650d37a116b676606506fe0f56861a4443e1fcc971113a75506350\'
+}
+function Test-LocalBundle {
+ $missing=0
+ foreach($n in $expected.Keys){
+  $path=Join-Path $dest $n
+  if(!(Test-Path -LiteralPath $path)){ $missing++;continue }
+  if(!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $expected[$n]){
+   throw (\'Existing runtime file differs. Stopped without replacing \'+$n)
+  }
+ }
+ return $missing
+}
+if((Test-LocalBundle) -eq 0){@{status=\'READY\'}|ConvertTo-Json -Compress}
+else{
+ $token=[guid]::NewGuid().ToString(\'N\')
+ $stage=Join-Path $env:LOCALAPPDATA (\'SR_Universal\\InstallStage\\\'+$token)
+ [void][IO.Directory]::CreateDirectory($stage)
+ @{status=\'PREPARE\';token=$token}|ConvertTo-Json -Compress
+}
+}catch{Write-Output (@{status=\'ERROR\';message=(\'Local preparation stopped. \'+$_.Exception.Message)}|ConvertTo-Json -Compress)}'''
+        Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+        SET LocalScriptText TO $''''''
+        IF PowershellOutput = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''Local setup received no PowerShell output. Check the native action and IT permissions. No tenant operation was started.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: PowershellOutput CustomObject=> BundleState
+        IF BundleState['status'] = $'''ERROR''' THEN
+            EXIT Code: 1 ErrorMessage: BundleState['message']
+        END
+    ELSE
+        IF SixMode = $'''Stage''' THEN
+            SET PowershellOutput TO $''''''
+            SET LocalScriptText TO $'''try{
+$ErrorActionPreference=\'Stop\'
+$token=\'%BundleToken%\'
+if($token -cnotmatch \'^[a-f0-9]{32}$\'){throw \'Invalid stage identifier\'}
+$stage=Join-Path $env:LOCALAPPDATA (\'SR_Universal\\InstallStage\\\'+$token)
+$file=Join-Path $stage \'assets.zip\'
+$part=[Convert]::FromBase64String(\'%BundlePart%\')
+$offset=[int]\'%BundleOffset%\'
+$mode=if($offset -eq 0){[IO.FileMode]::CreateNew}else{[IO.FileMode]::Open}
+$stream=[IO.File]::Open($file,$mode,[IO.FileAccess]::Write,[IO.FileShare]::None)
+try{
+ if($stream.Length -ne $offset){throw \'Incomplete or out-of-order paste. Stop and restart.\'}
+ $stream.Position=$offset
+ $stream.Write($part,0,$part.Length)
+ $stream.Flush($true)
+}finally{$stream.Dispose()}
+@{status=\'STAGED\'}|ConvertTo-Json -Compress
+}catch{Write-Output (@{status=\'ERROR\';message=(\'Local preparation stopped. \'+$_.Exception.Message)}|ConvertTo-Json -Compress)}'''
+            Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+            SET LocalScriptText TO $''''''
+            IF PowershellOutput = $'''''' THEN
+                EXIT Code: 1 ErrorMessage: $'''Local setup received no PowerShell output. Check the native action and IT permissions. No tenant operation was started.'''
+            END
+            Variables.ConvertJsonToCustomObject Json: PowershellOutput CustomObject=> BundleState
+            IF BundleState['status'] = $'''ERROR''' THEN
+                EXIT Code: 1 ErrorMessage: BundleState['message']
+            END
+            IF BundleState['status'] <> $'''STAGED''' THEN
+                EXIT Code: 1 ErrorMessage: $'''Unexpected local preparation result.'''
+            END
+        ELSE
+            IF SixMode = $'''Finish''' THEN
+                SET BundlePart TO $''''''
+                SET PowershellOutput TO $''''''
+                SET LocalScriptText TO $'''try{
+$ErrorActionPreference=\'Stop\'
+$token=\'%BundleToken%\'
+if($token -cnotmatch \'^[a-f0-9]{32}$\'){throw \'Invalid stage identifier\'}
+$stage=Join-Path $env:LOCALAPPDATA (\'SR_Universal\\InstallStage\\\'+$token)
+$file=Join-Path $stage \'assets.zip\'
+$ErrorActionPreference=\'Stop\'
+$dest=Join-Path $env:LOCALAPPDATA \'SR_Universal\\Runtime\\v1.4.6-api4.4\'
+$expected=@{
+ \'DispatchRequest.js\'=\'727b1c2f366ca85da5dddae61361225352da32158bb5b56affe4b0d020ba6068\'
+ \'DispatchRequest_AppendJson.ps1\'=\'266284d1cf075efe0db9e646a816e81aea6c30e31f7ddbbe25a14a207aff0ba5\'
+ \'DispatchRequest_ControlJson.ps1\'=\'593f01f2e9459d49139be10cf4ad5e297f355c83b32b7e7168684bd6ddbf3ad4\'
+ \'DispatchRequest_DispatchPacketJson.ps1\'=\'a65bb5bddecf83ad7034fecea01ae824f9e46cb983f339c30ebbef1db5a23043\'
+ \'LibraryLookupEngine.js\'=\'ae523110631c89cdf6558546f03714e1d895485e3448aa7b019ef8f2b883721a\'
+ \'LibraryLookupEngine_BootSyncJson.ps1\'=\'4da9bd4276618f982810e370dcef7fbcd4c388b6fb097c4836c84396a8e5c0d3\'
+ \'LibraryLookupEngine_LibraryPacketJson.ps1\'=\'9b7c4fcfe52b9a78d45f48cf9fe116442dd1ffbbe30817f8669a2dd6f232cf1d\'
+ \'LibraryLookupEngine_UploadJson.ps1\'=\'16605094abfe049a2b0a61abbd00b4a906f738526b56ff0af516e2fefd026707\'
+ \'ReportEngine_AppendJson.ps1\'=\'6a6563b2f84a058b206eaa58324b3f32de0e95a2db108b94e35a41be63a760df\'
+ \'ReportEngine_ControlJson.ps1\'=\'5ad672ed07c3da29201b48b99919de01dc6cbb46c944565fb19aa3d09cf148da\'
+ \'WorkbookReader_BootJson.ps1\'=\'8eab740ff699cd8a933b13920e07fd925961d107a83f1e78c25e1dc686c2996b\'
+ \'dashboard.html\'=\'2abb1c19fc150ba3d80f3e5fe32740674319d5192316d2705b29a92129ad98d2\'
+ \'operation-selector.html\'=\'d80078ffb0597137179e0c78961c5cf01b16d6bdb00f75ae1369e71d73a94a84\'
+ \'windows.ps1\'=\'45e633d21e650d37a116b676606506fe0f56861a4443e1fcc971113a75506350\'
+}
+function Test-LocalBundle {
+ $missing=0
+ foreach($n in $expected.Keys){
+  $path=Join-Path $dest $n
+  if(!(Test-Path -LiteralPath $path)){ $missing++;continue }
+  if(!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $expected[$n]){
+   throw (\'Existing runtime file differs. Stopped without replacing \'+$n)
+  }
+ }
+ return $missing
+}
+if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine \'ec1551e8bd5ede21fcceebfe0b54f41b6755225d03d134564ebfdc285c8794ab\'){throw \'Embedded package checksum failed. Copy the entire page again.\'}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive=[IO.Compression.ZipFile]::OpenRead($file)
+try{
+ if($archive.Entries.Count -ne $expected.Count){throw \'Embedded file count differs\'}
+ foreach($n in $expected.Keys){
+  $entry=$archive.GetEntry($n)
+  if(!$entry){throw (\'Missing embedded file \'+$n)}
+  $tmp=Join-Path $stage $n
+  [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$tmp,$false)
+  if((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ine $expected[$n]){throw (\'Invalid embedded file \'+$n)}
+ }
+}finally{$archive.Dispose()}
+[void](Test-LocalBundle)
+[void][IO.Directory]::CreateDirectory($dest)
+foreach($n in $expected.Keys){
+ $path=Join-Path $dest $n
+ if(!(Test-Path -LiteralPath $path)){[IO.File]::Move((Join-Path $stage $n),$path)}
+}
+if((Test-LocalBundle) -ne 0){throw \'Runtime verification incomplete\'}
+@{status=\'READY\'}|ConvertTo-Json -Compress
+}catch{Write-Output (@{status=\'ERROR\';message=(\'Local preparation stopped. \'+$_.Exception.Message)}|ConvertTo-Json -Compress)}
+finally{
+ if($stage -and $token -cmatch \'^[a-f0-9]{32}$\' -and $expected){
+  foreach($n in (@($expected.Keys)+@(\'assets.zip\'))){try{[IO.File]::Delete((Join-Path $stage $n))}catch{}}
+  try{[IO.Directory]::Delete($stage,$false)}catch{}
+ }
+}'''
+                Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> PowershellOutput
+                SET LocalScriptText TO $''''''
+                IF PowershellOutput = $'''''' THEN
+                    EXIT Code: 1 ErrorMessage: $'''Local setup received no PowerShell output. Check the native action and IT permissions. No tenant operation was started.'''
+                END
+                Variables.ConvertJsonToCustomObject Json: PowershellOutput CustomObject=> BundleState
+                IF BundleState['status'] = $'''ERROR''' THEN
+                    EXIT Code: 1 ErrorMessage: BundleState['message']
+                END
+                IF BundleState['status'] <> $'''READY''' THEN
+                    EXIT Code: 1 ErrorMessage: $'''Unexpected local preparation result.'''
+                END
+            ELSE
+                EXIT Code: 1 ErrorMessage: $'''Start from Main. RuntimeSetup needs a valid preparation step.'''
+            END
+        END
+    END
+END
+
+# [ControlRepository][PowerAutomateDesktop]
+
+{
+  "ControlRepositorySymbols": [],
+  "ImageRepositorySymbol": {
+    "Name": "imgrepo",
+    "ImportMetadata": {},
+    "Repository": "{\r\n \"Folders\": [],\r\n \"Images\": [],\r\n \"Version\": 1\r\n}"
+  }
+}
