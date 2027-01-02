@@ -1,6 +1,8 @@
 # DEV8.1 validation
 
-[Current measurements, acceptance status and test procedure](HANDOFF.md) ? [Windows log](results/windows.log) ? [Transfer integration](results/large.log)
+[Current measurements, acceptance status and test procedure](HANDOFF.md) ? [Windows baseline log](results/windows.log) ? [Transfer integration](results/large.log)
+
+[Windows reply lock regression](results/reply-lock.log) ? [Installed PAD grammar check](results/grammar.log)
 
 ## Workload comparison
 

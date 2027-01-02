@@ -1,18 +1,22 @@
 # DEV8.1 • PAD transfer results
 
-Use all six pages from this folder together, with Power Fx off. Start with the 3 question modules in Analyze. Keep older flows and run checkpoints separate. The local selector still says DEV8. The runtime folder for this build ends in v1.5.1-dev8.1.
+For a new install use all six pages from this folder together, with Power Fx off. Start with the 3 question modules in Analyze. Keep older flows and run checkpoints separate. The local selector still says DEV8. The runtime folder for this build ends in v1.5.1-dev8.1.
 
 | Paste Main last | Expected actions |
 |---|---:|
-| RuntimeSetup | 73 |
+| RuntimeSetup | 88 |
 | WorkbookReader | 38 |
 | LibraryLookupEngine | 205 |
 | DispatchRequest | 113 |
 | ReportEngine | 45 |
 | Main | 91 |
-| **Total** | **565** |
+| **Total** | **580** |
 
-## Where the 689 seconds went
+## Windows reply lock fix
+
+For an existing DEV8.1 installation with 205 actions in LibraryLookupEngine, replace only RuntimeSetup. The embedded runtime is byte-identical. See [the reply lock fix and recovery notes](REPLY_FIX.md).
+
+## Reported DEV7 run of 689 seconds
 
 The photographed DEV7 run read 51 sheets. It held 24 records for review, including 2 screening questions, 18 job-specific questions and 4 screening sets. There were no verified saves. The journal photos show 49 consecutive upload operations in the first cycle alone, about 4–5 seconds apart. Most recorded worker calls took just tens of milliseconds. Across all three cycles the visible spans from first to last upload or return within each group cover roughly seven minutes. This includes the browser, designer, file exchange and scheduling. The photos cannot separate those costs. Browser cycles took another 58 seconds, including one 50-second set read. Packet preparation totaled 48 seconds, including Excel import. These are overlapping measurements.
 
@@ -32,8 +36,8 @@ Synthetic replay used the visible chunk counts, randomized data and a Windows Po
 One replay took 15.208 seconds before and 3.553 seconds after, with exact byte equality both ways. The 84% reduction applies to transfer worker calls. The 689-second run has no new native timing yet.
 
 - A second integration test used a synthetic workbook with 3.12 million additional header characters and a padded compressed response. It exercised the local selector, Excel parser, packet builder, 50 uploads, 20 downloads, checkpoint and completed dashboard in both worker and standalone modes. One planned record, zero writes. The test supplies synthetic remote responses.
-- Windows tests passed 535 core cases and 25 mock scenarios across five modules. The 25 included five creates, five same-ID updates and zero repeat writes. Counts across suites can overlap.
-- The installed Microsoft PAD language parser 2.75.152.26342 accepted 565 statements and rejected a malformed SET. The separate clipboard checks validated metadata, stage order and 14 embedded files. These checks do not resolve every installed action or simulate the designer.
+- Before this page-only fix, Windows tests passed 535 core cases and 25 mock scenarios across five modules. The 25 included five creates, five same-ID updates and zero repeat writes. Counts across suites can overlap.
+- The installed Microsoft PAD language parser 2.75.152.26342 accepted 580 statements and rejected a malformed SET. The separate clipboard checks validated metadata, stage order and 14 embedded files. These checks do not resolve every installed action or simulate the designer.
 - The tenant guard passed 81 simulation cases and 25 local headless Chrome cases. Native import, extension attachment, real authentication, live saves and end-to-end time remain unverified.
 
 ## Reproduce on the test machine

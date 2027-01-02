@@ -25,9 +25,9 @@
       "longestLiteral": 7212
     },
     "RuntimeSetup": {
-      "bytes": 11333,
-      "actions": 73,
-      "ps": 3,
+      "bytes": 14324,
+      "actions": 88,
+      "ps": 4,
       "longestLiteral": 3577
     },
     "WorkbookReader": {
@@ -37,7 +37,7 @@
       "longestLiteral": 7212
     }
   },
-  "inlineScripts": 14,
+  "inlineScripts": 15,
   "chunks": 10,
   "bundleBytes": 157811,
   "bundleSha256": "b03e180e22339977d9095de4c02d8b063d4624805e1a6b8692099cae9d937be4",

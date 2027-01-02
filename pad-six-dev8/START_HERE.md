@@ -1,6 +1,6 @@
 # Config Automation Studio 5.1 DEV8.1
 
-Read [the handoff results and installation counts](HANDOFF.md) first. Use the complete six-page set. Start with Analyze for the timing test.
+For an existing DEV8.1 flow, replace only [RuntimeSetup](pages/RuntimeSetup.txt). Read [the recovery notes](REPLY_FIX.md) before restarting. For a new flow use the [complete six-page set](HANDOFF.md). Start with Analyze for the timing test.
 
 Six classic PAD pages with Analyze, Create and Update. A confirmed write can change tenant configuration. Start in a separate flow on an authorized DEV tenant. Downloading this package makes no tenant or GitHub changes.
 

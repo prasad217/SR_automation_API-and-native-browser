@@ -3,15 +3,34 @@ IF SixMode = $'''Exchange''' THEN
     SET WorkerInput TO $'''%Mailbox%\\inbox'''
     File.WriteText File: WorkerReply TextToWrite: $'''WAIT''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
     File.WriteText File: WorkerInput TextToWrite: WorkerCommand AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
-    LOOP WorkerPoll FROM 1 TO 18000 STEP 1
+    LOOP WorkerPoll FROM 1 TO 12 STEP 1
         WAIT 0.1
         File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput
+        ON ERROR REPEAT 5 TIMES WAIT 1
+        END
         IF PowershellOutput <> $'''WAIT''' THEN
             EXIT LOOP
         END
     END
     IF PowershellOutput = $'''WAIT''' THEN
-        EXIT Code: 1 ErrorMessage: $'''Local processing timed out. Stop and inspect the saved checkpoint before recovery. Never repeat Save.'''
+        SET ProgressText TO $'''Waiting for local worker. Check Resolve workbook references or the approval window. Do not resubmit.'''
+        SET LocalScriptText TO $'''@WAIT_REPLY@'''
+        Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> WorkerHealthJson
+        SET LocalScriptText TO $''''''
+        IF WorkerHealthJson = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''No worker status. Inspect the run folder and reconcile any pending writes before recovery.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: WorkerHealthJson CustomObject=> WorkerHealth
+        SET WorkerHealthStatus TO WorkerHealth['status']
+        IF WorkerHealthStatus <> $'''READY''' THEN
+            EXIT Code: 1 ErrorMessage: $'''%WorkerHealthStatus% in %RunFolder%. Inspect the checkpoint before recovery. No command was resent.'''
+        END
+        File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput
+        ON ERROR REPEAT 5 TIMES WAIT 1
+        END
+    END
+    IF PowershellOutput = $'''WAIT''' THEN
+        EXIT Code: 1 ErrorMessage: $'''Unexpected WAIT after reply publication. Stop and inspect the saved checkpoint before recovery. Never repeat Save.'''
     END
     SET WorkerCommand TO $''''''
     SET SixMode TO $'''Run'''

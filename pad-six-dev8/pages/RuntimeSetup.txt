@@ -3,15 +3,77 @@ IF SixMode = $'''Exchange''' THEN
     SET WorkerInput TO $'''%Mailbox%\\inbox'''
     File.WriteText File: WorkerReply TextToWrite: $'''WAIT''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
     File.WriteText File: WorkerInput TextToWrite: WorkerCommand AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8
-    LOOP WorkerPoll FROM 1 TO 18000 STEP 1
+    LOOP WorkerPoll FROM 1 TO 12 STEP 1
         WAIT 0.1
         File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput
+        ON ERROR REPEAT 5 TIMES WAIT 1
+        END
         IF PowershellOutput <> $'''WAIT''' THEN
             EXIT LOOP
         END
     END
     IF PowershellOutput = $'''WAIT''' THEN
-        EXIT Code: 1 ErrorMessage: $'''Local processing timed out. Stop and inspect the saved checkpoint before recovery. Never repeat Save.'''
+        SET ProgressText TO $'''Waiting for local worker. Check Resolve workbook references or the approval window. Do not resubmit.'''
+        SET LocalScriptText TO $'''# Read-only slow path. Never reissue a command, return the data or mutate the mailbox.
+$ErrorActionPreference=\'Stop\'
+$box=@\'
+%Mailbox%
+\'@
+function Wait-SRReply {
+ $reply=Join-Path $box \'reply\'
+ $ready=Join-Path $box \'ready\'
+ $clock=[Diagnostics.Stopwatch]::StartNew()
+ $lastReadable=0L
+ $lastLive=0L
+ $nextCheck=0L
+ while($clock.Elapsed.TotalMinutes -lt 30){
+  try{
+   # Allow the worker\'s same-volume File.Replace to finish during our read.
+   $stream=[IO.File]::Open($reply,[IO.FileMode]::Open,[IO.FileAccess]::Read,([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+   try{
+    $reader=[IO.StreamReader]::new($stream,[Text.Encoding]::UTF8,$true)
+    try{$head=$reader.Read()}finally{$reader.Dispose()}
+   }finally{$stream.Dispose()}
+   if($head -eq 123){return \'READY\'} # complete JSON object published atomically
+   if($head -ne 87){return \'INVALID_REPLY\'} # WAIT
+   $lastReadable=$clock.ElapsedMilliseconds
+  }catch [IO.IOException]{
+   if($clock.ElapsedMilliseconds-$lastReadable -ge 6000){return \'REPLY_UNREADABLE\'}
+   Start-Sleep -Milliseconds 150
+   continue
+  }
+  if($clock.ElapsedMilliseconds -ge $nextCheck){
+   $nextCheck=$clock.ElapsedMilliseconds+500
+   try{
+    $workerId=[int][IO.File]::ReadAllText($ready)
+    $worker=[Diagnostics.Process]::GetProcessById($workerId)
+    try{if(!$worker.HasExited){$lastLive=$clock.ElapsedMilliseconds}}finally{$worker.Dispose()}
+   }catch{}
+   # A final response can arrive just before process exit. Check again after a grace period.
+   if($clock.ElapsedMilliseconds-$lastLive -ge 2500){return \'WORKER_UNAVAILABLE\'}
+  }
+  Start-Sleep -Milliseconds 150
+ }
+ return \'WORKER_TIMEOUT\'
+}
+try{$status=Wait-SRReply}catch{$status=\'WORKER_CHECK_FAILED\'}
+@{status=$status}|ConvertTo-Json -Compress'''
+        Scripting.RunPowershellScript.RunScript Script: $'''%LocalScriptText%''' ScriptOutput=> WorkerHealthJson
+        SET LocalScriptText TO $''''''
+        IF WorkerHealthJson = $'''''' THEN
+            EXIT Code: 1 ErrorMessage: $'''No worker status. Inspect the run folder and reconcile any pending writes before recovery.'''
+        END
+        Variables.ConvertJsonToCustomObject Json: WorkerHealthJson CustomObject=> WorkerHealth
+        SET WorkerHealthStatus TO WorkerHealth['status']
+        IF WorkerHealthStatus <> $'''READY''' THEN
+            EXIT Code: 1 ErrorMessage: $'''%WorkerHealthStatus% in %RunFolder%. Inspect the checkpoint before recovery. No command was resent.'''
+        END
+        File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput
+        ON ERROR REPEAT 5 TIMES WAIT 1
+        END
+    END
+    IF PowershellOutput = $'''WAIT''' THEN
+        EXIT Code: 1 ErrorMessage: $'''Unexpected WAIT after reply publication. Stop and inspect the saved checkpoint before recovery. Never repeat Save.'''
     END
     SET WorkerCommand TO $''''''
     SET SixMode TO $'''Run'''

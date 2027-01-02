@@ -37,6 +37,11 @@ with zipfile.ZipFile(buf,'w') as z:
 raw=buf.getvalue()
 order=['WorkbookReader','LibraryLookupEngine','DispatchRequest','ReportEngine']
 templates={p.stem:p.read_text() for p in (root/'build/templates').glob('*.template')}
+# This PAD-only change leaves the pinned worker bundle byte-identical.
+watch=(root/'build/wait-reply.ps1').read_text(encoding='ascii').rstrip()
+assert watch.count('%')==2 and watch.count('%Mailbox%')==1
+watch=watch.replace('\\','\\\\').replace("'","\\'").replace('"','\\"')
+templates['RuntimeSetup']=templates['RuntimeSetup'].replace('@WAIT_REPLY@',watch)
 # Stage contiguous blocks, with short PAD literals across page boundaries.
 stages={n:'' for n in order+['Main']}
 part=0

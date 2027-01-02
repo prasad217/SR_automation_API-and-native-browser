@@ -23,9 +23,20 @@ def check(root):
   meta=json.loads(s.split(marker)[1])
   assert meta['ControlRepositorySymbols']==[] and not json.loads(meta['ImageRepositorySymbol']['Repository'])['Images']
   if name=='RuntimeSetup':assert s.splitlines()[7].strip()=='File.ReadTextFromFile.ReadText File: WorkerReply Encoding: File.TextFileEncoding.UTF8 Content=> PowershellOutput'
-  expected=mask(s)
+  if name=='RuntimeSetup':
+   read='File.ReadTextFromFile.ReadText File: WorkerReply'
+   assert s.count(read)==2 and s.count('ON ERROR REPEAT 5 TIMES WAIT 1')==2
+   assert s.count('File.WriteText File: WorkerInput')==1
+   assert 'TO 18000' not in s and 'WORKER_UNAVAILABLE' in s
+   for line in s.split(read)[1:]:
+    assert line.splitlines()[1:3]==['        ON ERROR REPEAT 5 TIMES WAIT 1','        END']
+  original=expected=mask(s)
+  if name=='RuntimeSetup':
+   # These two handler clauses are part of the preceding action.
+   expected=expected.replace('        ON ERROR REPEAT 5 TIMES WAIT 1\n        END\n','')
+
   for version in [s.rstrip('\n'),s.replace('\n','\r\n')]:
-   assert mask(version).replace('\r\n','\n')==expected
+   assert mask(version).replace('\r\n','\n')==original
   stack=[]; count=0; ps=0
   for l in expected.splitlines():
    l=l.strip()
@@ -47,7 +58,7 @@ def check(root):
    if s[:first].endswith('SET LocalScriptText TO ') and v:
     inline.append(dict(page=name,script=re.sub('%[a-zA-Z0-9]+%','Sample',v)))
   summary[name]=dict(bytes=len(b),actions=count,ps=ps,longestLiteral=max(len(v) for _,_,v in blocks))
- assert summary["RuntimeSetup"]["ps"]==3 and "STAGED" in pages["RuntimeSetup"].read_text()
+ assert summary["RuntimeSetup"]["ps"]==4 and "STAGED" in pages["RuntimeSetup"].read_text()
  main=pages['Main'].read_text()
  assert main.count('AttachToChromeByUrl')==1
  assert 'AttachToChromeByUrl TabUrl: PlannerURL' in main

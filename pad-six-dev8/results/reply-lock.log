@@ -1,0 +1,3 @@
+PASS lock 350 ms. Windows error 32 reproduced, 1 failed read(s), complete JSON recovered.
+PASS lock 1450 ms. Windows error 32 reproduced, 2 failed read(s), complete JSON recovered.
+PASS embedded watcher, final reply after exit, dead worker, invalid reply, persistent lock. Inbox unchanged.
